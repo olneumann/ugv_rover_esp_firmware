@@ -4,8 +4,13 @@ Lower-computer firmware for the Waveshare UGV ROS driver (ESP32-WROOM-32). This 
 
 ## Layout
 
-- `src/main.ino` — `setup()` / `loop()`
-- `include/` — firmware modules. They are still one translation unit (globals and function bodies live in the headers), included only from `main.ino`.
+- `src/main.cpp` — `setup()` / `loop()`. Boot is a short list of `*Init()` calls.
+- `include/` — one translation unit, included only from `main.cpp`. The prefix is the kind of file:
+  - `cfg_` board pins (`cfg_board.h`) and the JSON command catalog (`cfg_cmd.h`)
+  - `dev_` a peripheral and its init: `dev_sense.h` (ICM-20948, INA219), `dev_drive.h` (wheels), `dev_arm.h` (RoArm-M2, SO-101, gimbal), `dev_ui.h` (OLED, headlights)
+  - `net_` Wi-Fi, HTTP, and ESP-NOW (`net_link.h`) plus the page it serves (`net_page.h`)
+  - `fs_store.h` LittleFS and NVS
+  - `app_mission.h` mission files, then `app_dispatch.h` the JSON command switch (included last)
 - `lib/SCServo/` — Feetech bus-servo library shipped with the original sketch
 - `docs/` — power-module schematic and [serial commands](docs/serial-commands.md)
 

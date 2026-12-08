@@ -1,3 +1,8 @@
+#pragma once
+// app_dispatch.h — JSON command switch. Included last: cases call every other module.
+
+#include <esp_system.h>
+
 void jsonCmdReceiveHandler(){
 	int cmdType = jsonCmdReceive["T"].as<int>();
 	switch(cmdType){

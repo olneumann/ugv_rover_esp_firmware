@@ -1,3 +1,11 @@
+#pragma once
+// dev_drive.h — wheel motors, encoders, and PID.
+// driveInitProfile() / driveInitPins() / driveInitWheels() / drivePoll().
+
+#include <ESP32Encoder.h>
+#include <PID_v2.h>
+#include <SimpleKalmanFilter.h>
+
 // switch parts
 int switch_pwm_A = 0;
 int switch_pwm_B = 0;
@@ -398,4 +406,28 @@ void mm_settings(byte inputMain, byte inputModule) {
   } else if (moduleType == 2) {
     screenLine_2 += " PT";
   } 
+}
+void driveInitProfile() {
+  // set mainType & moduleType.
+  // mainType: 1.RaspRover, 2.UGV Rover, 3.UGV Beast
+  // moduleType: 0.Null, 1.RoArm, 2.PT
+  mm_settings(mainType, moduleType);
+}
+
+void driveInitPins() {
+  // init the funcs in switch_module.h
+  uiBoot("Initialize 12V-switch ctrl", "Initialize the pins used for 12V-switch ctrl.", true);
+  movtionPinInit();
+}
+
+void driveInitWheels() {
+  initEncoders();
+  pidControllerInit();
+}
+
+void drivePoll() {
+  getLeftSpeed();
+  LeftPidControllerCompute();
+  getRightSpeed();
+  RightPidControllerCompute();
 }

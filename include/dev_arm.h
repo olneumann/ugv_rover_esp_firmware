@@ -1,3 +1,10 @@
+#pragma once
+// dev_arm.h — one servo bus: RoArm-M2, SO-101, and the gimbal. armInit() / armPoll().
+
+#include <SCServo.h>
+#include <math.h>
+
+// --- RoArm-M2 ---
 #define ANG2DEG 0.017453292
 
 // Instantiate a servo control object.
@@ -1278,3 +1285,675 @@ void constantHandle() {
 //     delay(3);
 //   }
 // }
+// --- SO-101 ---
+// SO-101 (The Robot Studio / LeRobot) on the existing servo bus.
+// Six STS3215 servos, factory baud 1000000:
+//   1 shoulder_pan
+//   2 shoulder_lift
+//   3 elbow_flex
+//   4 wrist_flex
+//   5 wrist_roll
+//   6 gripper
+//
+// Host JSON (115200), one object per line:
+//   {"T":504}                                         scan IDs 1..32
+//   {"T":504,"max":16}
+//   {"T":505}                                         read every servo from the last scan
+//   {"T":505,"id":6}                                  read one servo
+//   {"T":506,"id":6,"pos":2048,"spd":600,"acc":20}    goal in ticks (0..4095)
+//   {"T":506,"id":1,"deg":180}                        goal in servo degrees (0..360)
+//   {"T":507,"pos":[2048,2048,2048,2048,2048,2048],"spd":600,"acc":20}
+//   {"T":507,"deg":[180,180,180,180,180,180]}
+//   {"T":508,"cmd":0}                                 torque off SO-101 IDs 1..6
+//   {"T":508,"id":6,"cmd":1}                          torque on one servo
+//   {"T":508,"id":254,"cmd":0}                        torque off every servo on the bus
+//   {"T":509,"cmd":1}                                 raw Feetech bridge at 1000000
+//   {"T":509,"cmd":0}                                 leave the bridge (send this at 1000000)
+//
+// Degrees are the servo frame: ticks * 360 / 4096. 2048 ticks is 180 degrees.
+// Homing offset already lives in the servo, so this matches Present_Position.
+
+#include <math.h>
+#include <esp_task_wdt.h>
+
+#define SO101_JOINTS 6
+#define SO101_SCAN_TIMEOUT_MS 15
+
+bool busServoOnline[MAX_SERVO_ID + 1];
+uint8_t busServoCount = 0;
+bool busScanDone = false;
+bool so101Ready = false;
+
+const char* so101JointName(uint8_t id) {
+  switch (id) {
+    case 1: return "shoulder_pan";
+    case 2: return "shoulder_lift";
+    case 3: return "elbow_flex";
+    case 4: return "wrist_flex";
+    case 5: return "wrist_roll";
+    case 6: return "gripper";
+    default: return "";
+  }
+}
+
+int so101DegToTicks(float deg) {
+  deg = fmod(deg, 360.0f);
+  if (deg < 0) {
+    deg += 360.0f;
+  }
+  int ticks = (int)lround(deg * 4096.0f / 360.0f);
+  if (ticks >= 4096) {
+    ticks = 4095;
+  }
+  if (ticks < 0) {
+    ticks = 0;
+  }
+  return ticks;
+}
+
+void so101PrintHttp() {
+  String out;
+  serializeJson(jsonInfoHttp, out);
+  Serial.println(out);
+}
+
+void so101ScanBus(uint8_t maxId) {
+  if (maxId < 1) {
+    maxId = 1;
+  }
+  if (maxId > MAX_SERVO_ID) {
+    maxId = MAX_SERVO_ID;
+  }
+
+  unsigned long savedTimeout = st.IOTimeOut;
+  st.IOTimeOut = SO101_SCAN_TIMEOUT_MS;
+  busServoCount = 0;
+  for (uint8_t id = 1; id <= MAX_SERVO_ID; id++) {
+    bool online = false;
+    if (id <= maxId) {
+      online = (st.Ping(id) == id);
+    }
+    busServoOnline[id] = online;
+    if (online) {
+      busServoCount++;
+    }
+  }
+  st.IOTimeOut = savedTimeout;
+
+  so101Ready = true;
+  for (uint8_t id = 1; id <= SO101_JOINTS; id++) {
+    if (!busServoOnline[id]) {
+      so101Ready = false;
+      break;
+    }
+  }
+  busScanDone = true;
+}
+
+void so101ReportScan() {
+  jsonInfoHttp.clear();
+  jsonInfoHttp["T"] = 504;
+  jsonInfoHttp["n"] = busServoCount;
+  JsonArray ids = jsonInfoHttp.createNestedArray("id");
+  for (uint8_t id = 1; id <= MAX_SERVO_ID; id++) {
+    if (busServoOnline[id]) {
+      ids.add(id);
+    }
+  }
+  jsonInfoHttp["so101"] = so101Ready ? 1 : 0;
+  so101PrintHttp();
+}
+
+void so101ReadServo(int id) {
+  jsonInfoHttp.clear();
+  jsonInfoHttp["T"] = 505;
+  jsonInfoHttp["id"] = id;
+  if (id < 1 || id > 253) {
+    jsonInfoHttp["ok"] = 0;
+    so101PrintHttp();
+    return;
+  }
+  const char* name = so101JointName(id);
+  if (name[0] == '\0') {
+    if (id == GIMBAL_TILT_ID) {
+      name = "tilt";
+    } else if (id == GIMBAL_PAN_ID) {
+      name = "pan";
+    }
+  }
+  if (name[0] != '\0') {
+    jsonInfoHttp["name"] = name;
+  }
+
+  if (st.FeedBack(id) == -1) {
+    jsonInfoHttp["ok"] = 0;
+    if (id >= 1 && id <= MAX_SERVO_ID) {
+      busServoOnline[id] = false;
+    }
+  } else {
+    int pos = st.ReadPos(-1);
+    jsonInfoHttp["ok"] = 1;
+    jsonInfoHttp["pos"] = pos;
+    jsonInfoHttp["deg"] = pos * 360.0 / 4096.0;
+    jsonInfoHttp["spd"] = st.ReadSpeed(-1);
+    jsonInfoHttp["load"] = st.ReadLoad(-1);
+    jsonInfoHttp["v"] = st.ReadVoltage(-1) / 10.0;
+    jsonInfoHttp["temp"] = st.ReadTemper(-1);
+    if (id >= 1 && id <= MAX_SERVO_ID) {
+      busServoOnline[id] = true;
+    }
+  }
+  so101PrintHttp();
+}
+
+void so101ReadAll() {
+  if (!busScanDone) {
+    so101ScanBus(MAX_SERVO_ID);
+    so101ReportScan();
+  }
+  uint8_t reported = 0;
+  for (uint8_t id = 1; id <= MAX_SERVO_ID; id++) {
+    if (busServoOnline[id]) {
+      so101ReadServo(id);
+      reported++;
+    }
+  }
+  jsonInfoHttp.clear();
+  jsonInfoHttp["T"] = 505;
+  jsonInfoHttp["n"] = reported;
+  jsonInfoHttp["so101"] = so101Ready ? 1 : 0;
+  so101PrintHttp();
+}
+
+int so101CmdSpeed() {
+  if (!jsonCmdReceive.containsKey("spd")) {
+    return 600;
+  }
+  return constrain(jsonCmdReceive["spd"].as<int>(), 0, 3400);
+}
+
+int so101CmdAcc() {
+  if (!jsonCmdReceive.containsKey("acc")) {
+    return 20;
+  }
+  return constrain(jsonCmdReceive["acc"].as<int>(), 0, 254);
+}
+
+void so101MoveOne() {
+  int id = jsonCmdReceive["id"] | 0;
+  jsonInfoHttp.clear();
+  jsonInfoHttp["T"] = 506;
+  jsonInfoHttp["id"] = id;
+
+  bool havePos = jsonCmdReceive.containsKey("pos");
+  bool haveDeg = jsonCmdReceive.containsKey("deg");
+  if (id < 1 || id > 253 || (!havePos && !haveDeg)) {
+    jsonInfoHttp["ok"] = 0;
+    so101PrintHttp();
+    return;
+  }
+
+  int ticks = havePos
+    ? constrain(jsonCmdReceive["pos"].as<int>(), 0, 4095)
+    : so101DegToTicks(jsonCmdReceive["deg"].as<float>());
+  st.WritePosEx(id, ticks, so101CmdSpeed(), so101CmdAcc());
+
+  jsonInfoHttp["ok"] = 1;
+  jsonInfoHttp["pos"] = ticks;
+  jsonInfoHttp["deg"] = ticks * 360.0 / 4096.0;
+  so101PrintHttp();
+}
+
+void so101MoveGroup() {
+  bool usePos = jsonCmdReceive.containsKey("pos");
+  bool useDeg = jsonCmdReceive.containsKey("deg");
+  jsonInfoHttp.clear();
+  jsonInfoHttp["T"] = 507;
+
+  if (!usePos && !useDeg) {
+    jsonInfoHttp["ok"] = 0;
+    so101PrintHttp();
+    return;
+  }
+
+  JsonArray arr = usePos
+    ? jsonCmdReceive["pos"].as<JsonArray>()
+    : jsonCmdReceive["deg"].as<JsonArray>();
+  int nIn = arr.size();
+  if (nIn > SO101_JOINTS) {
+    nIn = SO101_JOINTS;
+  }
+
+  u8 ids[SO101_JOINTS];
+  s16 goal[SO101_JOINTS];
+  u16 spds[SO101_JOINTS];
+  u8 accs[SO101_JOINTS];
+  uint8_t n = 0;
+  int spd = so101CmdSpeed();
+  int acc = so101CmdAcc();
+
+  for (int i = 0; i < nIn; i++) {
+    if (arr[i].isNull()) {
+      continue;
+    }
+    int ticks = usePos
+      ? constrain(arr[i].as<int>(), 0, 4095)
+      : so101DegToTicks(arr[i].as<float>());
+    ids[n] = i + 1;
+    goal[n] = ticks;
+    spds[n] = spd;
+    accs[n] = acc;
+    n++;
+  }
+
+  if (n == 0) {
+    jsonInfoHttp["ok"] = 0;
+    so101PrintHttp();
+    return;
+  }
+
+  st.SyncWritePosEx(ids, n, goal, spds, accs);
+  jsonInfoHttp["ok"] = 1;
+  jsonInfoHttp["n"] = n;
+  so101PrintHttp();
+}
+
+void so101Torque() {
+  int cmd = (jsonCmdReceive["cmd"] | 0) ? 1 : 0;
+  jsonInfoHttp.clear();
+  jsonInfoHttp["T"] = 508;
+  jsonInfoHttp["cmd"] = cmd;
+
+  // No id: only the SO-101 joints. ID 254 still reaches every servo on the bus,
+  // including the pan-tilt pair.
+  if (!jsonCmdReceive.containsKey("id")) {
+    for (uint8_t id = 1; id <= SO101_JOINTS; id++) {
+      st.EnableTorque(id, cmd);
+    }
+    jsonInfoHttp["name"] = "so101";
+    jsonInfoHttp["n"] = SO101_JOINTS;
+    jsonInfoHttp["ok"] = 1;
+    so101PrintHttp();
+    return;
+  }
+
+  int id = jsonCmdReceive["id"].as<int>();
+  if (id < 1 || id > 254) {
+    jsonInfoHttp["id"] = id;
+    jsonInfoHttp["ok"] = 0;
+    so101PrintHttp();
+    return;
+  }
+  st.EnableTorque(id, cmd);
+  jsonInfoHttp["id"] = id;
+  jsonInfoHttp["ok"] = 1;
+  so101PrintHttp();
+}
+
+// Byte bridge between the host UART and the servo bus.
+// Host procedure:
+//   1. At 115200, send {"T":509,"cmd":1}
+//   2. Read the ack, then reopen the port at 1000000.
+//   3. Speak the Feetech STS protocol (LeRobot / Feetech tools).
+//   4. Send {"T":509,"cmd":0} at 1000000, read the ack, reopen at 115200.
+// A board reset also leaves the bridge.
+void so101EnterBridge() {
+  Serial.println("{\"T\":509,\"cmd\":1,\"baud\":1000000}");
+  Serial.flush();
+  delay(50);
+
+  Serial.end();
+  delay(10);
+  Serial.setRxBufferSize(2048);
+  Serial.begin(1000000);
+  delay(5);
+  while (Serial.available()) {
+    Serial.read();
+  }
+  while (Serial1.available()) {
+    Serial1.read();
+  }
+
+  const char exitCmd[] = "{\"T\":509,\"cmd\":0}";
+  const uint8_t exitLen = sizeof(exitCmd) - 1;
+  uint8_t match = 0;
+  uint8_t held[32];
+  uint8_t heldN = 0;
+
+  while (true) {
+    esp_task_wdt_reset();
+
+    while (Serial.available()) {
+      int value = Serial.read();
+      if (value < 0) {
+        break;
+      }
+      uint8_t b = (uint8_t)value;
+      if (b == (uint8_t)exitCmd[match]) {
+        held[heldN++] = b;
+        match++;
+        if (match == exitLen) {
+          unsigned long t0 = millis();
+          while (millis() - t0 < 15) {
+            if (!Serial.available()) {
+              continue;
+            }
+            char c = Serial.peek();
+            if (c == '\r' || c == '\n') {
+              Serial.read();
+            } else {
+              break;
+            }
+          }
+          Serial.println("{\"T\":509,\"cmd\":0,\"baud\":115200}");
+          Serial.flush();
+          delay(30);
+          Serial.end();
+          delay(10);
+          Serial.begin(115200);
+          return;
+        }
+      } else {
+        if (heldN) {
+          Serial1.write(held, heldN);
+          heldN = 0;
+        }
+        match = 0;
+        if (b == (uint8_t)exitCmd[0]) {
+          held[0] = b;
+          heldN = 1;
+          match = 1;
+        } else {
+          Serial1.write(b);
+        }
+      }
+    }
+
+    while (Serial1.available()) {
+      Serial.write(Serial1.read());
+    }
+    yield();
+  }
+}
+
+// --- Gimbal ---
+u8 gimbalID[2] = {GIMBAL_PAN_ID, GIMBAL_TILT_ID};
+
+s16 gimbalPos[2];
+u16 gimbalSpd[2];
+u8  gimbalAcc[2];
+
+ServoFeedback gimbalFeedback[2];
+// [0] PAN
+// [1] TILT
+
+float steadyGoalY = 0;
+
+float constrainFloat(float value, float min, float max) {
+  if (value < min) {
+    return min;
+  } else if (value > max) {
+    return max;
+  }
+  return value;
+}
+
+float mapFloat(float value, float fromLow, float fromHigh, float toLow, float toHigh) {
+  return (value - fromLow) * (toHigh - toLow) / (fromHigh - fromLow) + toLow;
+}
+
+void gimbalCtrlSimple(float Xinput, float Yinput, float spdInput, float accInput) {
+  Xinput = constrainFloat(Xinput, -180, 180);
+  Yinput = constrainFloat(Yinput, -30, 90);
+
+  gimbalPos[0] = 2047 + (int)round(map(Xinput, 0, 360, 0, 4095));
+  gimbalPos[1] = 2047 - (int)round(map(Yinput, 0, 360, 0, 4095));
+
+  gimbalSpd[0] = (int)round(map(spdInput, 0, 360, 0, 4095));
+  gimbalSpd[1] = (int)round(map(spdInput, 0, 360, 0, 4095));
+
+  gimbalAcc[0] = (int)round(map(accInput, 0, 360, 0, 4095));
+  gimbalAcc[1] = (int)round(map(accInput, 0, 360, 0, 4095));
+
+  st.SyncWritePosEx(gimbalID, 2, gimbalPos, gimbalSpd, gimbalAcc);
+}
+
+void gimbalCtrlMove(float Xinput, float Yinput, float spdInputX, float spdInputY) {
+  Xinput = constrainFloat(Xinput, -180, 180);
+  Yinput = constrainFloat(Yinput, -30, 90);
+
+  spdInputX = constrain(spdInputX, 1, 2500);
+  spdInputY = constrain(spdInputY, 1, 2500);
+
+  gimbalPos[0] = 2047 + (int)round(map(Xinput, 0, 360, 0, 4095));
+  gimbalPos[1] = 2047 - (int)round(map(Yinput, 0, 360, 0, 4095));
+
+  gimbalSpd[0] = spdInputX;
+  gimbalSpd[1] = spdInputY;
+
+  gimbalAcc[0] = 0;
+  gimbalAcc[1] = 0;
+
+  st.SyncWritePosEx(gimbalID, 2, gimbalPos, gimbalSpd, gimbalAcc);
+}
+
+
+//mapFloat(float value, float fromLow, float fromHigh, float toLow, float toHigh)
+float panAngleCompute(int inputPos) {
+  return mapFloat((inputPos - 2047), 0, 4095, 0, 360);
+}
+
+float tiltAngleCompute(int inputPos) {
+  return mapFloat((2047 - inputPos), 0, 4095, 0, 360);
+}
+
+void gimbalCtrlStop() {
+  st.EnableTorque(GIMBAL_PAN_ID, 0);
+  st.EnableTorque(GIMBAL_TILT_ID, 0);
+  delay(SERVO_STOP_DELAY);
+  st.EnableTorque(GIMBAL_PAN_ID, 1);
+  st.EnableTorque(GIMBAL_TILT_ID, 1);
+}
+
+void getGimbalFeedback() {
+  if(st.FeedBack(GIMBAL_PAN_ID)!=-1) {
+    gimbalFeedback[0].status = true;
+    gimbalFeedback[0].pos = st.ReadPos(-1);
+    gimbalFeedback[0].speed = st.ReadSpeed(-1);
+    gimbalFeedback[0].load = st.ReadLoad(-1);
+    gimbalFeedback[0].voltage = st.ReadVoltage(-1);
+    gimbalFeedback[0].current = st.ReadCurrent(-1);
+    gimbalFeedback[0].temper = st.ReadTemper(-1);
+    gimbalFeedback[0].mode = st.ReadMode(GIMBAL_PAN_ID);
+  } else{
+    servoFeedback[0].status = false;
+    if(InfoPrint == 1){
+      jsonInfoHttp.clear();
+      jsonInfoHttp["T"] = 1005;
+      jsonInfoHttp["id"] = GIMBAL_PAN_ID;
+      jsonInfoHttp["status"] = 0;
+      String getInfoJsonString;
+      serializeJson(jsonInfoHttp, getInfoJsonString);
+      Serial.println(getInfoJsonString);
+    }
+  }
+
+  if(st.FeedBack(GIMBAL_TILT_ID)!=-1) {
+    gimbalFeedback[1].status = true;
+    gimbalFeedback[1].pos = st.ReadPos(-1);
+    gimbalFeedback[1].speed = st.ReadSpeed(-1);
+    gimbalFeedback[1].load = st.ReadLoad(-1);
+    gimbalFeedback[1].voltage = st.ReadVoltage(-1);
+    gimbalFeedback[1].current = st.ReadCurrent(-1);
+    gimbalFeedback[1].temper = st.ReadTemper(-1);
+    gimbalFeedback[1].mode = st.ReadMode(GIMBAL_TILT_ID);
+  } else{
+    servoFeedback[1].status = false;
+    if(InfoPrint == 1){
+      jsonInfoHttp.clear();
+      jsonInfoHttp["T"] = 1005;
+      jsonInfoHttp["id"] = GIMBAL_TILT_ID;
+      jsonInfoHttp["status"] = 0;
+      String getInfoJsonString;
+      serializeJson(jsonInfoHttp, getInfoJsonString);
+      Serial.println(getInfoJsonString);
+    }
+  }
+}
+
+void gimbalSteadySet(bool inputCmd, float inputY) {
+  steadyMode = inputCmd;
+  if (inputY < -45) {
+    inputY = -45;
+  } else if (inputY > 90) {
+    inputY = 90;
+  }
+  steadyGoalY = inputY;
+}
+
+
+void gimbalSteady(float inputBiasY) {
+  if (!steadyMode) {
+    return;
+  }
+  gimbalCtrlSimple(0, inputBiasY - icm_pitch, 0, 0);
+}
+
+
+void gimbalUserCtrl(int inputX, int inputY, int inputSpd) {
+  static float goalX = 0;
+  static float goalY = 0;
+
+  if(inputX == -1 && inputY == 1){
+    goalX = -180;
+    goalY = 90;
+  }
+  else if(inputX == 0 && inputY == 1){
+    goalY = 90;
+  }
+  else if(inputX == 1 && inputY == 1){
+    goalX = 180;
+    goalY = 90;
+  }
+  else if(inputX == -1 && inputY == 0){
+    goalX = -180;
+  }
+  else if(inputX == 1 && inputY == 0){
+    goalX = 180;
+  }
+  else if(inputX == -1 && inputY == -1){
+    goalX = -180;
+    goalY = -45;
+  }
+  else if(inputX == 0 && inputY == -1){
+    goalY = -45;
+  }
+  else if(inputX == 1 && inputY == -1){
+    goalX = 180;
+    goalY = -45;
+  }
+
+  if(inputX == 2 && inputY == 2){
+    gimbalCtrlSimple(0, 0, 0, 10);
+  }
+  else{
+    gimbalCtrlSimple(goalX, goalY, inputSpd, 0);
+    if(inputX == 0){
+      servoTorqueCtrl(GIMBAL_PAN_ID, 0);
+      delay(5);
+      servoTorqueCtrl(GIMBAL_PAN_ID, 1);
+      getGimbalFeedback();
+      goalX = panAngleCompute(gimbalFeedback[0].pos);
+    }
+    if(inputY == 0){
+      servoTorqueCtrl(GIMBAL_TILT_ID, 0);
+      delay(5);
+      servoTorqueCtrl(GIMBAL_TILT_ID, 1);
+      getGimbalFeedback();
+      goalY = tiltAngleCompute(gimbalFeedback[1].pos);
+    }
+  }
+
+}
+
+void espNowGroupDevsFlowCtrl();
+void espNowSingleDevFlowCtrl();
+
+void moduleType_RoArmM2() {
+  unsigned long curr_time = millis();
+  if (curr_time - prev_time >= 10){
+    constantHandle();
+    prev_time = curr_time;
+  }
+
+  RoArmM2_getPosByServoFeedback();
+
+  // esp-now flow ctrl as a flow-leader.
+  switch(espNowMode) {
+  case 1: espNowGroupDevsFlowCtrl();break;
+  case 2: espNowSingleDevFlowCtrl();break;
+  }
+
+  if (InfoPrint == 2) {
+    RoArmM2_infoFeedback();
+  }
+}
+
+void moduleType_Gimbal() {
+  getGimbalFeedback();
+  gimbalSteady(steadyGoalY);
+}
+
+void armInit() {
+  // servos power up
+  uiBoot("Power up the servos", "Power up the servos.", true);
+  delay(500);
+
+  // init servo ctrl functions.
+  uiBoot("ServoCtrl init UART2TTL...", "ServoCtrl init UART2TTL...", true);
+  RoArmM2_servoInit();
+
+  // check the status of the servos.
+  uiBoot("Bus servos status check...", "Bus servos status check...", true);
+  RoArmM2_initCheck(false);
+
+  if(InfoPrint == 1 && RoArmM2_initCheckSucceed){
+    Serial.println("All bus servos status checked.");
+  }
+  if(RoArmM2_initCheckSucceed) {
+    screenLine_2 = "Bus servos: succeed";
+    screenLine_3 = ">>> Moving to init pos...";
+    oled_update();
+    RoArmM2_resetPID();
+    RoArmM2_moveInit();
+
+    uiBoot("Reset joint torque to ST_TORQUE_MAX", "Reset joint torque to ST_TORQUE_MAX.", false);
+    RoArmM2_dynamicAdaptation(0, ST_TORQUE_MAX, ST_TORQUE_MAX, ST_TORQUE_MAX, ST_TORQUE_MAX);
+  } else {
+    screenLine_2 = "Bus servos: " +
+    servoFeedback[BASE_SERVO_ID - 11].status +
+    servoFeedback[SHOULDER_DRIVING_SERVO_ID - 11].status +
+    servoFeedback[SHOULDER_DRIVEN_SERVO_ID - 11].status +
+    servoFeedback[ELBOW_SERVO_ID - 11].status +
+    servoFeedback[GRIPPER_SERVO_ID - 11].status;
+    screenLine_3 = "Scanning servo bus...";
+    oled_update();
+    so101ScanBus(MAX_SERVO_ID);
+    so101ReportScan();
+    if (so101Ready) {
+      screenLine_3 = "SO-101 arm: 6 servos";
+    } else if (busServoCount > 0) {
+      screenLine_3 = "Bus servos found: " + String(busServoCount);
+    } else {
+      screenLine_3 = "No bus servos found";
+    }
+    oled_update();
+  }
+}
+
+void armPoll() {
+  switch (moduleType) {
+  case 1: moduleType_RoArmM2();break;
+  case 2: moduleType_Gimbal();break;
+  }
+}

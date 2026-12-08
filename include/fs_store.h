@@ -1,3 +1,9 @@
+#pragma once
+// fs_store.h — LittleFS and NVS. storeInit() mounts the filesystem.
+
+#include <LittleFS.h>
+#include <nvs_flash.h>
+
 // funcs for editing the files in flash.
 
 bool flashStatus = false;
@@ -316,4 +322,8 @@ void deleteSingleLine(String fileName, int lineNum){
   Serial.println("--- --- --- NEW FILE -- --- ---");
   jsonInfoHttp.clear();
   readFile(fileName);
+}
+void storeInit() {
+  uiBoot("Initialize LittleFS", "Initialize LittleFS for Flash files ctrl.", true);
+  initFS();
 }

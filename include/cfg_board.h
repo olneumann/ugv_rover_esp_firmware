@@ -1,3 +1,10 @@
+#pragma once
+// cfg_board.h — pins, robot type, shared flags. boardInit() brings up serial and I2C.
+
+#include <Arduino.h>
+#include <Wire.h>
+#include <math.h>
+
 // the uart used to control servos.
 // GPIO 18 - S_RXD, GPIO 19 - S_TXD, as default.
 #define RoArmM2_Servo_RXD 18
@@ -429,3 +436,8 @@ struct biasStore
 };
 
 biasStore store;
+void boardInit() {
+  Serial.begin(115200);
+  while(!Serial) {}
+  Wire.begin(S_SDA, S_SCL, 400000);
+}

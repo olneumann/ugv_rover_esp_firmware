@@ -1,3 +1,6 @@
+#pragma once
+// net_page.h — captive page served by net_link.h.
+
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html>

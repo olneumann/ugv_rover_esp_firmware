@@ -1,3 +1,12 @@
+#pragma once
+// cfg_cmd.h — JSON command ids and the three shared documents.
+
+#include <ArduinoJson.h>
+
+StaticJsonDocument<768> jsonCmdReceive;
+StaticJsonDocument<256> jsonInfoSend;
+StaticJsonDocument<1024> jsonInfoHttp;
+
 // ---===< Feedback Info >===---
 // base info feedback.
 // {"T":1001,"L":0,"R":0,"gx":0,"gy":0,"gz":0,"ax":0,"ay":0,"az":0,"mx":0,"my":0,"mz":0,"odl":0,"odr":0,"v":11.0}

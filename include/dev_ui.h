@@ -1,3 +1,8 @@
+#pragma once
+// dev_ui.h — OLED and headlights. uiInit() / uiBoot() / uiShowMac().
+
+#include <Adafruit_SSD1306.h>
+
 // <<<<<<<<<<=== === ===SSD1306: 0x3C=== === ===>>>>>>>>>>
 // 0.91inch OLED
 bool screenDefaultMode = true;
@@ -94,4 +99,49 @@ void setOledDefault(){
   screenLine_3 = "V:"+String(loadVoltage_V);
   oled_update();
   lastTimeMillis = currentTimeMillis;
+}
+void led_pin_init(){
+  ledcAttach(IO4_PIN, FREQ, ANALOG_WRITE_BITS);
+  ledcAttach(IO5_PIN, FREQ, ANALOG_WRITE_BITS);
+}
+
+void led_pwm_ctrl(int io4Input, int io5Input) {
+  ledcWrite(IO4_PIN, constrain(io4Input, 0, 255));
+  ledcWrite(IO5_PIN, constrain(io5Input, 0, 255));
+}
+void uiBoot(const char* oledLine, const char* serialLine, bool promoteLine) {
+  if (promoteLine) {
+    screenLine_2 = screenLine_3;
+  }
+  screenLine_3 = oledLine;
+  oled_update();
+  if (serialLine != nullptr && InfoPrint == 1) {
+    Serial.println(serialLine);
+  }
+}
+
+void uiInit() {
+  init_oled();
+  screenLine_0 = "ugv_base_ros.git";
+  screenLine_1 = "version: 0.96";
+  screenLine_2 = "starting...";
+  screenLine_3 = "";
+  oled_update();
+
+  delay(1200);
+
+  // functions for IMU.
+  // imu_init();
+
+  // functions for the leds on ugv.
+  led_pin_init();
+}
+
+String macToString(uint8_t mac[6]);
+extern uint8_t thisDevMac[6];
+
+void uiShowMac() {
+  screenLine_2 = String("MAC:") + macToString(thisDevMac);
+  oled_update();
+  led_pwm_ctrl(0, 0);
 }

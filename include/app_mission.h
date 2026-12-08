@@ -1,3 +1,6 @@
+#pragma once
+// app_mission.h — mission files and base feedback. missionBoot() runs the boot mission.
+
 // advance funcs for RoArm-M2 ctrl
 // place holder.
 void jsonCmdReceiveHandler();
@@ -507,4 +510,9 @@ void saveMainTypeModuleTpye(byte inputMain, byte inputModule) {
 	} else {
 		Serial.println("same mm_json already saved.");
 	}
+}
+void missionBoot() {
+  if(InfoPrint == 1){Serial.println("Application initialization settings.");}
+  createMission("boot", "these cmds run automatically at boot.");
+  missionPlay("boot", 1);
 }
