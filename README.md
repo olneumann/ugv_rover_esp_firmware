@@ -1,8 +1,8 @@
-# ugv_rover_ros_platformio
+# ugv_rover_esp_firmware
 
 ESP32-WROOM-32 firmware for the Waveshare UGV driver board. The board closes the wheel loop, runs the Feetech servo bus, and reads the IMU and the battery. It has no ROS 2 client.
 
-A host integrates by owning UART0 and exchanging one JSON object per line at 115200 8N1. That host is the ROS 2 node described in [docs/ros2-integration.md](docs/ros2-integration.md). The command tables are [docs/commands.md](docs/commands.md).
+A host integrates by owning UART0 and exchanging one JSON object per line at 115200 8N1. On the robot that host is the `ugv_rover_ros2_bridge` node. The serial session is described in [docs/ros2-integration.md](docs/ros2-integration.md). The command tables are [docs/commands.md](docs/commands.md). Keyboard driving and the SO-101 teacher arm are `ugv_rover_open_loop_control`.
 
 ## Build and flash
 
