@@ -4,7 +4,7 @@
 #   powershell -File scripts/set_pantilt_ids.ps1
 #   powershell -File scripts/set_pantilt_ids.ps1 -Port COM3
 #
-# Mapping, same as docs/serial-commands.md:
+# Mapping, same as docs/commands.md:
 #   old 1 -> 7  camera tilt
 #   old 2 -> 8  camera pan
 
