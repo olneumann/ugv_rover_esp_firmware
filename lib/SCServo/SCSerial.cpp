@@ -72,4 +72,9 @@ void SCSerial::rFlushSCS()
 
 void SCSerial::wFlushSCS()
 {
+	// Arduino-ESP32 queues UART bytes and returns. The servo reply is only
+	// valid after the request has left the pin.
+	if (pSerial) {
+		pSerial->flush();
+	}
 }

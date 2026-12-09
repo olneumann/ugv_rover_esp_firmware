@@ -23,29 +23,42 @@ String customLine_2;
 String customLine_3;
 
 // #include <Adafruit_SSD1306.h>
-#define SCREEN_WIDTH   128 // OLED display width, in pixels
-#define SCREEN_HEIGHT  32 // OLED display height, in pixels
-#define OLED_RESET     -1 // Reset pin # (or -1 if sharing Arduino reset pin)
+#define SCREEN_WIDTH   128  // OLED display width, in pixels
+#define SCREEN_HEIGHT  32   // OLED display height, in pixels
+#define OLED_RESET     -1   // Reset pin # (or -1 if sharing Arduino reset pin)
 #define SCREEN_ADDRESS 0x3C ///< See datasheet for Address; 0x3D for 128x64, 0x3C for 128x32
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+bool oledReady = false;
 
 // init oled ctrl functions.
-void init_oled(){
-  if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
-    Serial.println(F("SSD1306 allocation failed"));
+void init_oled() {
+  Wire.beginTransmission(SCREEN_ADDRESS);
+  if (Wire.endTransmission() != 0) {
+    oledReady = false;
+    Serial.println(F("SSD1306 not connected"));
+    return;
+  }
+  // periphBegin false: Wire is already started on GPIO 32/33.
+  // A second begin() is ignored once the bus is up, but skip it anyway.
+  oledReady = display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS, true, false);
+  if (!oledReady) {
+    Serial.println(F("SSD1306 not connected"));
+    return;
   }
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0,0);
+  display.setCursor(0, 0);
   display.display();
 }
 
-
 // Updata all data and flash the screen.
 void oled_update() {
+  if (!oledReady) {
+    return;
+  }
   display.clearDisplay();
-  display.setCursor(0,0);
+  display.setCursor(0, 0);
 
   display.println(screenLine_0);
   display.println(screenLine_1);
@@ -68,21 +81,32 @@ void oledInfoUpdate() {
     return;
   }
 
-  screenLine_3 = "V:"+String(loadVoltage_V) + " s " +String(mainType) + String(moduleType);
+  screenLine_3 = "V:" + String(loadVoltage_V) + " s " + String(mainType) + String(moduleType);
   oled_update();
 }
 
 // oled ctrl.
 void oledCtrl(byte inputLineNum, String inputMegs) {
+  if (!oledReady) {
+    return;
+  }
   screenDefaultMode = false;
   switch (inputLineNum) {
-  case 0: customLine_0 = inputMegs;break;
-  case 1: customLine_1 = inputMegs;break;
-  case 2: customLine_2 = inputMegs;break;
-  case 3: customLine_3 = inputMegs;break;
+    case 0:
+      customLine_0 = inputMegs;
+      break;
+    case 1:
+      customLine_1 = inputMegs;
+      break;
+    case 2:
+      customLine_2 = inputMegs;
+      break;
+    case 3:
+      customLine_3 = inputMegs;
+      break;
   }
   display.clearDisplay();
-  display.setCursor(0,0);
+  display.setCursor(0, 0);
 
   display.println(customLine_0);
   display.println(customLine_1);
@@ -93,14 +117,14 @@ void oledCtrl(byte inputLineNum, String inputMegs) {
 }
 
 // set oled as default.
-void setOledDefault(){
+void setOledDefault() {
   screenDefaultMode = true;
   inaDataUpdate();
-  screenLine_3 = "V:"+String(loadVoltage_V);
+  screenLine_3 = "V:" + String(loadVoltage_V);
   oled_update();
   lastTimeMillis = currentTimeMillis;
 }
-void led_pin_init(){
+void led_pin_init() {
   ledcAttach(IO4_PIN, FREQ, ANALOG_WRITE_BITS);
   ledcAttach(IO5_PIN, FREQ, ANALOG_WRITE_BITS);
 }

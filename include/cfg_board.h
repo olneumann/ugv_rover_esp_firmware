@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <math.h>
+#include <SCServo.h>
 
 // the uart used to control servos.
 // GPIO 18 - S_RXD, GPIO 19 - S_TXD, as default.
@@ -76,24 +77,24 @@ String thisMacStr;
 //   ||[13][12]||
 //     |  __  |
 //       [11]
-#define BASE_SERVO_ID    11
+#define BASE_SERVO_ID             11
 #define SHOULDER_DRIVING_SERVO_ID 12
 #define SHOULDER_DRIVEN_SERVO_ID  13
-#define ELBOW_SERVO_ID   14
-#define GRIPPER_SERVO_ID 15
+#define ELBOW_SERVO_ID            14
+#define GRIPPER_SERVO_ID          15
 
-#define ARM_SERVO_MIDDLE_POS  2047
+#define ARM_SERVO_MIDDLE_POS   2047
 #define ARM_SERVO_MIDDLE_ANGLE 180
-#define ARM_SERVO_POS_RANGE   4096
+#define ARM_SERVO_POS_RANGE    4096
 #define ARM_SERVO_ANGLE_RANGE  360
 #define ARM_SERVO_INIT_SPEED   600
-#define ARM_SERVO_INIT_ACC      20
+#define ARM_SERVO_INIT_ACC     20
 
-#define ARM_L1_LENGTH_MM    126.06
-#define ARM_L2_LENGTH_MM_A  236.82
-#define ARM_L2_LENGTH_MM_B	30.00 
-#define ARM_L3_LENGTH_MM_A_0	280.15
-#define ARM_L3_LENGTH_MM_B_0	1.73
+#define ARM_L1_LENGTH_MM     126.06
+#define ARM_L2_LENGTH_MM_A   236.82
+#define ARM_L2_LENGTH_MM_B   30.00
+#define ARM_L3_LENGTH_MM_A_0 280.15
+#define ARM_L3_LENGTH_MM_B_0 1.73
 
 // 	  TYPE:0
 //    -------L3A-----------O==L2B===
@@ -109,22 +110,21 @@ String thisMacStr;
 //                                 L1
 //                                [||]
 //                   BASE_JOINT -> X
-double l1  = ARM_L1_LENGTH_MM;
+double l1 = ARM_L1_LENGTH_MM;
 double l2A = ARM_L2_LENGTH_MM_A;
 double l2B = ARM_L2_LENGTH_MM_B;
-double l2  = sqrt(l2A * l2A + l2B * l2B);
+double l2 = sqrt(l2A * l2A + l2B * l2B);
 double t2rad = atan2(l2B, l2A);
 double l3A = ARM_L3_LENGTH_MM_A_0;
 double l3B = ARM_L3_LENGTH_MM_B_0;
-double l3  = sqrt(l3A * l3A + l3B * l3B);
+double l3 = sqrt(l3A * l3A + l3B * l3B);
 double t3rad = atan2(l3B, l3A);
 
-
-#define ARM_L3_LENGTH_MM_A_1	215.99
-#define ARM_L3_LENGTH_MM_B_1	0
+#define ARM_L3_LENGTH_MM_A_1 215.99
+#define ARM_L3_LENGTH_MM_B_1 0
 
 // edge
-double ARM_L4_LENGTH_MM_A =	67.85;
+double ARM_L4_LENGTH_MM_A = 67.85;
 
 // D-3.2
 // double ARM_L4_LENGTH_MM_A =	64.16;
@@ -135,7 +135,7 @@ double ARM_L4_LENGTH_MM_A =	67.85;
 // D-10.2
 // double ARM_L4_LENGTH_MM_A =	51.07;
 
-#define ARM_L4_LENGTH_MM_B  5.98
+#define ARM_L4_LENGTH_MM_B 5.98
 
 //    TYPE:1
 //                   -------L3A-----------O==L2B===
@@ -164,13 +164,12 @@ double l4A = ARM_L4_LENGTH_MM_A;
 double l4B = ARM_L4_LENGTH_MM_B;
 double lEA = EoAT_A + ARM_L4_LENGTH_MM_A;
 double lEB = EoAT_B + ARM_L4_LENGTH_MM_B;
-double lE  = sqrt(lEA * lEA + lEB * lEB);
+double lE = sqrt(lEA * lEA + lEB * lEB);
 double tErad = atan2(lEB, lEA);
 
-
-double initX = l3A+l2B; //
+double initX = l3A + l2B; //
 double initY = 0;
-double initZ = l2A-l3B;
+double initZ = l2A - l3B;
 double initT = M_PI;
 
 double goalX = initX;
@@ -205,14 +204,14 @@ double radG;
 
 double BASE_JOINT_RAD = 0;
 double SHOULDER_JOINT_RAD = 0;
-double ELBOW_JOINT_RAD = M_PI/2;
+double ELBOW_JOINT_RAD = M_PI / 2;
 double EOAT_JOINT_RAD = M_PI;
 double EOAT_JOINT_RAD_BUFFER;
 
-double BASE_JOINT_ANG  = 0;
+double BASE_JOINT_ANG = 0;
 double SHOULDER_JOINT_ANG = 0;
 double ELBOW_JOINT_ANG = 90.0;
-double EOAT_JOINT_ANG  = 180.0;
+double EOAT_JOINT_ANG = 180.0;
 
 // true: torqueLock ON, servo produces torque.
 // false: torqueLock OFF, servo release torque.
@@ -221,55 +220,49 @@ bool newCmdReceived = false;
 
 bool nanIK;
 
-bool RoArmM2_initCheckSucceed  = false;
+bool RoArmM2_initCheckSucceed = false;
 
 // // // args for syncWritePos.
-u8  servoID[5] = {11, 12, 13, 14, 15};
+u8 servoID[5] = {11, 12, 13, 14, 15};
 s16 goalPos[5] = {2047, 2047, 2047, 2047, 2047};
 u16 moveSpd[5] = {0, 0, 0, 0, 0};
-u8  moveAcc[5] = {ARM_SERVO_INIT_ACC,
-			      ARM_SERVO_INIT_ACC,
-			      ARM_SERVO_INIT_ACC,
-			      ARM_SERVO_INIT_ACC,
-			      ARM_SERVO_INIT_ACC};
+u8 moveAcc[5] = {ARM_SERVO_INIT_ACC, ARM_SERVO_INIT_ACC, ARM_SERVO_INIT_ACC, ARM_SERVO_INIT_ACC,
+                 ARM_SERVO_INIT_ACC};
 
+double ARM_BASE_LIMIT_MIN_RAD = -M_PI / 2;
+double ARM_BASE_LIMIT_MAX_RAD = M_PI / 2;
 
-double ARM_BASE_LIMIT_MIN_RAD     = -M_PI/2;
-double ARM_BASE_LIMIT_MAX_RAD     =  M_PI/2;
+double ARM_SHOULDER_LIMIT_MIN_RAD = -M_PI / 2;
+double ARM_SHOULDER_LIMIT_MAX_RAD = M_PI / 2;
 
-double ARM_SHOULDER_LIMIT_MIN_RAD = -M_PI/2;
-double ARM_SHOULDER_LIMIT_MAX_RAD =  M_PI/2;
+double ARM_ELBOW_LIMIT_MIN_RAD = -M_PI / 2;
+double ARM_ELBOW_LIMIT_MAX_RAD = M_PI / 2;
 
-double ARM_ELBOW_LIMIT_MIN_RAD    = -M_PI/2;
-double ARM_ELBOW_LIMIT_MAX_RAD    =  M_PI/2;
-
-double ARM_GRIPPER_LIMIT_MIN_RAD  = -M_PI/2;
-double ARM_GRIPPER_LIMIT_MAX_RAD  =  M_PI/2;
-
+double ARM_GRIPPER_LIMIT_MIN_RAD = -M_PI / 2;
+double ARM_GRIPPER_LIMIT_MAX_RAD = M_PI / 2;
 
 // --- --- --- Pneumatic Components && Lights --- --- ---
 
 const uint16_t ANALOG_WRITE_BITS = 8;
-const uint16_t MAX_PWM = pow(2, ANALOG_WRITE_BITS)-1;
-const uint16_t MIN_PWM = MAX_PWM/4;
+const uint16_t MAX_PWM = pow(2, ANALOG_WRITE_BITS) - 1;
+const uint16_t MIN_PWM = MAX_PWM / 4;
 
-#define PWMA 25         // Motor A PWM control  
-#define AIN2 17         // Motor A input 2     
-#define AIN1 21         // Motor A input 1     
-#define BIN1 22         // Motor B input 1       
-#define BIN2 23         // Motor B input 2       
-#define PWMB 26         // Motor B PWM control  
+#define PWMA 25 // Motor A PWM control
+#define AIN2 17 // Motor A input 2
+#define AIN1 21 // Motor A input 1
+#define BIN1 22 // Motor B input 1
+#define BIN2 23 // Motor B input 2
+#define PWMB 26 // Motor B PWM control
 
-#define AENCA 35        // Encoder A input      
+#define AENCA 35 // Encoder A input
 #define AENCB 34
 
-#define BENCB 16        // Encoder B input     
+#define BENCB 16 // Encoder B input
 #define BENCA 27
 
 int freq = 100000;
 int channel_A = 5;
 int channel_B = 6;
-
 
 // --- --- --- Bus Servo Settings --- --- ---
 
@@ -283,16 +276,14 @@ int channel_B = 6;
 #define ST_TORQUE_MAX 1000
 #define ST_TORQUE_MIN 50
 
-
 // --- --- --- i2c Settings --- --- ---
 
-#define S_SCL   33
-#define S_SDA   32
-
+#define S_SCL 33
+#define S_SDA 32
 
 //  --- --- --- web / constant moving --- --- ---
 
-#define MOVE_STOP 0
+#define MOVE_STOP     0
 #define MOVE_INCREASE 1
 #define MOVE_DECREASE 2
 
@@ -300,7 +291,7 @@ int channel_B = 6;
 #define CONST_XYZT  1
 
 float const_spd;
-byte  const_mode;
+byte const_mode;
 
 byte const_cmd_base_x;
 byte const_cmd_shoulder_y;
@@ -316,14 +307,12 @@ unsigned long prev_time = 0;
 
 String jsonFeedbackWeb = "";
 
-
 //  --- --- --- pid controller --- --- ---
 
 float __kp = 20.0;
 float __ki = 2000.0;
 float __kd = 0;
 float windup_limits = 255;
-
 
 //  --- --- --- ugv base --- --- ---
 
@@ -352,7 +341,6 @@ int ONE_CIRCLE_PLUSES = 660;
 double TRACK_WIDTH = 0.172;
 bool SET_MOTOR_DIR = false;
 
-
 #define IO4_PIN 4
 #define IO5_PIN 5
 
@@ -373,7 +361,6 @@ bool uartCmdEcho = 0;
 
 int HEART_BEAT_DELAY = 3000;
 unsigned long lastCmdRecvTime = millis();
-
 
 // --- --- --- ugv imu --- --- ---
 double icm_pitch = 0;
@@ -422,8 +409,7 @@ float min_ax = 0;
 // int32_t biasCPassX, biasCPassY, biasCPassZ;
 
 // Define a storage struct for the biases. Include a non-zero header and a simple checksum
-struct biasStore
-{
+struct biasStore {
   int32_t biasGyroX = 0;
   int32_t biasGyroY = 0;
   int32_t biasGyroZ = 0;
@@ -438,6 +424,6 @@ struct biasStore
 biasStore store;
 void boardInit() {
   Serial.begin(115200);
-  while(!Serial) {}
+  while (!Serial) {}
   Wire.begin(S_SDA, S_SCL, 400000);
 }
