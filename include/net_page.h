@@ -3,625 +3,439 @@
 
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <title>UGV01_BASE_WEB</title>
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <!-- <script src="http://code.jquery.com/jquery-1.9.1.min.js"></script> -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <style type="text/css">
-    html {
-        display: inline-block;
-        text-align: center;
-        font-family: sans-serif;
+    :root {
+        --ink: #1d1d1f;
+        --sub: #6e6e73;
+        --line: #e6e6eb;
+        --blue: #007aff;
+        --blue-press: #0066d6;
+        --fill: #f5f5f7;
+        --track: #e5e5ea;
+        --danger: #ff3b30;
     }
-    body {
-        background-image: -webkit-linear-gradient(#3F424F, #1E212E);
-        font-family: "roboto",helt "sans-serif";
-        font-weight: lighter;
-        background-position: center 0;
-        background-attachment: fixed;
-        color: rgba(255, 255, 255, 0.6);
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font-family: "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
         font-size: 14px;
+        text-align: left;
     }
-    .cc-btn {
-        border: 0;
-        cursor: pointer;
-        color: #fff;
-        background: rgba(164,169,186,0);
-        font-size: 1em;
-        width: 100px;
-        height: 100px;
-         -webkit-touch-callout: none;
-        -webkit-user-select: none;
-        -khtml-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        user-select: none; 
-    }
-    .cc-middle{
-        width: 100px;
-        height: 100px;
-        border-radius: 50%;
-        background-color: rgba(94,98,112,0.8);
-    }
-    .cc-btn:hover svg, .cc-middle:hover {
-        opacity: 0.5;
-    }
-    .cc-btn:active svg, .cc-middle:hover{
-        opacity: 0.5;
-    }
-    .controlor-c > div{
-        width: 300px;
-        height: 300px; 
-        background-color: rgba(94,98,112,0.2);
-        border-radius: 40px;
-        box-shadow: 10px 10px 10px rgba(0,0,0,0.05);
-        margin: auto;
-    }
-    .controlor-c > div > div{
-        display: flex;
-    }
-    main {
-        width: 960px;
-        margin: auto;
-    }
-    section{margin: 40px 0;}
-    .for-move {
+    body { padding: 20px 24px 32px; }
+    header {
         display: flex;
         align-items: center;
-    }
-    .for-move-a, .for-move-b{
-        flex: 1;
-        margin: 0 20px;
-    }
-    .h2-tt {
-        font-size: 2em;
-        font-weight: normal;
-        color: rgba(255, 255, 255, 0.8);
-        text-transform: uppercase;
-    }
-    .info-device-box .info-box{display: flex;}
-    .info-device-box .info-box{padding: 20px 0;}
-    .num-box-big > div, .num-box-sma > div{flex: 1;}
-    .num-box-big > div:first-child{border-right: 1px solid rgba(216,216,216,0.1);}
-    .num-box-mid {
-        flex-wrap: wrap;
         justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
     }
-    .num-box-mid div{
-        width:33.3333%;
-        margin: 20px 0;
-    }
-    .info-device-box .info-box > div > span {
-        display: block;
-    }
-    .info-box {
-        background-image: linear-gradient(to right, rgba(94, 98, 112, 0.3), rgba(75, 80, 95, 0.3)) ;
-        margin: 20px auto;
-        border: 1px solid rgba(216, 216, 216, 0.1);
-        box-shadow: 10px 10px 10px rgba(0,0,0,0.05);
-        border-radius: 4px;
-        color: rgba(255,255,255,0.5);
-    }
-    .big-num{font-size: 3em;}
-    .mid-num{font-size: 2em;}
-    .sma-num{font-size: 1.2em;}
-    .num-color{
-        background-image: linear-gradient(rgba(255,255,255,1),rgba(255,255,255,0.5));
-        background-clip: text;
-        color:transparent;
-        -webkit-background-clip: text;
-        -moz-background-clip: text;
-        -ms-background-clip: text;
-        font-weight: 900;
-        line-height: 1em;
-        margin: 0.5em 0;
-    }
-    .num-color-red{
-        background-image: linear-gradient(rgba(181,104,108,1),rgba(181,104,108,0.5));
-        background-clip: text;
-        color:transparent;
-        -webkit-background-clip: text;
-        -moz-background-clip: text;
-        -ms-background-clip: text;
-        font-weight: 900;
-        line-height: 1em;
-        margin: 0.5em 0;
-    }
-    .controlor > div {margin: 80px 0;}
-    .json-cmd-info{
-        display: flex;
-        flex-wrap: wrap;
-    }
-    .json-cmd-info > div {
-        width: 33.33333%;
-        padding: 10px 0;
-    }
-    .json-cmd-info p{
-        line-height: 30px;
+    h1 {
         margin: 0;
+        font-size: 22px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
     }
-    .json-cmd-info p span {
-        display: block;
-        color: rgba(255,255,255,0.8);
+    .sub { margin: 2px 0 0; color: var(--sub); font-size: 13px; }
+    .board {
+        display: grid;
+        grid-template-columns: minmax(300px, 1.35fr) minmax(220px, 0.8fr) minmax(260px, 1fr);
+        gap: 16px;
+        align-items: start;
     }
-    .small-btn{
-        color: rgba(255,255,255,0.8);
-        background-color: #5E6270;
+    .panel {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        background: #fff;
+        min-width: 0;
+    }
+    .panel h2 {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .label {
+        margin: 14px 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sub);
+    }
+    .hint { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--sub); }
+    .pad {
+        display: grid;
+        grid-template-columns: repeat(3, 56px);
+        gap: 8px;
+        justify-content: center;
+        margin: 4px 0 14px;
+    }
+    .pad button, .pill, .estop, .send {
+        font-family: inherit;
+        cursor: pointer;
         border: none;
-        height: 48px;
-        border-radius: 4px;
     }
-    .small-btn-active{
-        background-color: rgba(38,152,234,0.1);
-        color: #2698EA;
-        border: 1px solid #2698EA;
-        height: 48px;
-        border-radius: 4px;
+    .pad button {
+        height: 56px;
+        border-radius: 14px;
+        background: var(--fill);
+        color: var(--ink);
+        font-size: 18px;
     }
-    .feedb-p input{
-        width: 100%;
-        height: 46px;
-        background-color: rgba(0,0,0,0);
-        padding: 0 10px;
-        border: 1px solid rgba(194,196,201,0.15);
-        border-radius: 4px;
-        color: rgba(255, 255, 255, 0.8);
-        font-size: 1.2em;
-        margin-right: 10px;
+    .pad button:active, .pill:active { background: var(--blue); color: #fff; }
+    .pad .wheels {
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--blue);
+        color: #fff;
     }
-    .control-speed > div {
-        width: 290px;
-        margin: auto;
-    }
-    .control-speed > div > div{display: flex;}
-    .control-speed label {flex: 1;}
-    .small-btn, .small-btn-active{
-        width: 90px;
-    }
-    .feedb-p{ display: flex;}
-    .fb-input-info{
-        margin: 0 20px;
-    }
-    .fb-info {margin: 20px;}
-    .fb-info > span{line-height: 2.4em;}
-    .btn-send:hover, .small-btn:hover{background-color: #2698EA;}
-    .btn-send:active, .small-btn:active{background-color: #1b87d4;}
-    .w-btn{
-        color: #2698EA;
+    .seg, .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .seg { padding: 2px; border-radius: 10px; background: var(--fill); gap: 2px; }
+    .seg button, .pill {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: none;
         background: transparent;
-        padding: 10px;
+        color: var(--sub);
+        font-family: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .seg button.on { background: #fff; color: var(--ink); font-weight: 600; }
+    .pill { background: var(--fill); color: var(--ink); }
+    .estop, .send {
+        height: 32px;
+        padding: 0 16px;
+        border-radius: 999px;
+        background: var(--blue);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .estop:active, .send:active { background: var(--blue-press); }
+    .joint-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 8px 0;
+    }
+    .joint-row .name { width: 118px; flex: none; color: var(--sub); font-size: 13px; }
+    .joint-row .val {
+        width: 48px;
+        flex: none;
+        text-align: right;
+        color: var(--blue);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: 1;
+        width: 100%;
+        height: 22px;
+        margin: 0;
+        background-color: transparent;
+        background-image: linear-gradient(var(--track), var(--track));
+        background-size: 100% 4px;
+        background-position: center;
+        background-repeat: no-repeat;
+        cursor: pointer;
+    }
+    input[type="range"]:focus { outline: none; }
+    input[type="range"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+    }
+    input[type="range"]::-moz-range-track {
+        height: 4px;
+        background: transparent;
         border: none;
     }
-    .w-btn:hover{color: #2698EA;}
-    .w-btn:active{color: #1b87d4;}
-    @media screen and (min-width: 768px) and (max-width: 1200px){
-        body{font-size: 16px;}
-        main {
-            width: 100%;
-        }
-        .for-move {
-            display: block;
-        }
-        /* .controlor-c > div{width: 600px;height: 600px;}
-        .cc-btn{width: 200px;height: 200px;} */
-        .json-cmd-info{display: block;}
-        .json-cmd-info p span{display: inline;}
-        .json-cmd-info > div{
-            display: flex;
-            width: auto;
-            padding: 20px;
-            flex-wrap: wrap;
-            justify-content: space-between;
-        }
-        .control-speed > div{width: 600px;}
-        section{margin: 20px 0;}
+    input[type="range"]::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
     }
-    @media screen and (min-width: 360px) and (max-width: 767px){
-        main {
-            width: 100%;
-        }
-        .for-move {
-            display: block;
-        }
-        .json-cmd-info{display: block;}
-        .json-cmd-info p span{display: inline;}
-        .json-cmd-info > div{
-            display: flex;
-            width: auto;
-            padding: 20px;
-            flex-wrap: wrap;
-            justify-content: space-between;
-        }
-        section{margin: 10px 0;}
-        .info-box{margin: 10px auto;}
-        .info-device-box .info-box{padding: 10px;}
-        .num-box-mid div{margin: 10px 0;}
-        .controlor-c > div{
-            width: 270px;
-            height: 270px;
-        }
-        .cc-btn{
-            width: 90px;
-            height: 90px;;
-        }
-        .big-num{font-size: 2em;}
-        .controlor > div{margin: 40px 0;}
+    .stat {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+    }
+    .stat span { color: var(--sub); }
+    .stat strong {
+        color: var(--ink);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .num-color { color: var(--blue); }
+    .num-color-red { color: var(--danger); }
+    #fbInfo {
+        margin: 12px 0 0;
+        padding: 12px;
+        min-height: 72px;
+        border-radius: 10px;
+        background: var(--fill);
+        color: var(--ink);
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 12px;
+        line-height: 18px;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    .send-row { display: flex; gap: 8px; margin-top: 12px; }
+    select, #jsonData {
+        width: 100%;
+        height: 36px;
+        border: 1px solid #d2d2d7;
+        border-radius: 10px;
+        background: #fff;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 14px;
+        padding: 0 12px;
+    }
+    #jsonData {
+        flex: 1;
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 12px;
+    }
+    select:focus, #jsonData:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+    @media (max-width: 980px) {
+        .board { grid-template-columns: 1fr; }
+        body { padding: 16px; }
     }
     </style>
 </head>
 <body>
-    <main>
-        <section>
-            <div>
-                <h2 class="h2-tt" id="deviceInfo">Control Panel</h2>
+    <header>
+        <div>
+            <h1>UGV Rover</h1>
+            <p class="sub">Drive, SO-101, and pan-tilt</p>
+        </div>
+        <button type="button" class="estop" onclick="emergencyStop();">E-stop</button>
+    </header>
+    <div class="board">
+        <section class="panel">
+            <h2>Control</h2>
+            <div class="pad">
+                <button type="button" onmousedown="movtionButton(0.3,0.5);" ontouchstart="movtionButton(0.3,0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">↖</button>
+                <button type="button" onmousedown="movtionButton(0.5,0.5);" ontouchstart="movtionButton(0.5,0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">↑</button>
+                <button type="button" onmousedown="movtionButton(0.5,0.3);" ontouchstart="movtionButton(0.5,0.3);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">↗</button>
+                <button type="button" onmousedown="movtionButton(-0.5,0.5);" ontouchstart="movtionButton(-0.5,0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">←</button>
+                <button type="button" class="wheels" onmousedown="movtionButton(0,0);" ontouchstart="movtionButton(0,0);">Stop</button>
+                <button type="button" onmousedown="movtionButton(0.5,-0.5);" ontouchstart="movtionButton(0.5,-0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">→</button>
+                <button type="button" onmousedown="movtionButton(-0.3,-0.5);" ontouchstart="movtionButton(-0.3,-0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">↙</button>
+                <button type="button" onmousedown="movtionButton(-0.5,-0.5);" ontouchstart="movtionButton(-0.5,-0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">↓</button>
+                <button type="button" onmousedown="movtionButton(-0.5,-0.3);" ontouchstart="movtionButton(-0.5,-0.3);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">↘</button>
             </div>
-            <div class="for-move">
-                <div class="for-move-a">
-                    <div class="info-device-box">
-                        <div class="info-box num-box-big">
-                            <div >
-                                <span class="big-num num-color" id="V">-1.01</span>
-                                <span id="Vn">VOLTAGE</span>
-                            </div>
-                            <div>
-                                <span class="big-num num-color" id="RSSI">-1.01</span>
-                                <span id="RSSIn">RSSI</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="info-device-box">
-                        <div class="info-box num-box-mid">
-                            <!-- <div>
-                                <span class="num-color mid-num" id="r">-1.01</span>
-                                <span id="rn">ROLL</span>
-                            </div>
-                            <div>
-                                <span class="num-color mid-num" id="p">-1.01</span>
-                                <span id="pn">PITCH</span>
-                            </div>
-                            <div>
-                                <span class="num-color mid-num" id="y">-1.01</span>
-                                <span id="yn">YAW</span>
-                            </div>
-                            <div>
-                                <span class="num-color mid-num" id="mX">-1.01</span>
-                                <span id="mXn">PAN</span>
-                            </div>
-                            <div>
-                                <span class="num-color mid-num" id="mY">-1.01</span>
-                                <span id="mYn">TILT</span>
-                            </div>
-                            <div>
-                                <span class="num-color mid-num" id="mZ">-1.01</span>
-                                <span id="mZn">SPD_R</span>
-                            </div> -->
-                        </div>
-                    </div>
-                    <div class="info-device-box">
-                        <div class="info-box num-box-sma">
-                            <div>
-                                <span class="num-color sma-num" id="IP">192.168.10.67</span>
-                                <span id="IPn">IP</span>
-                            </div>
-                            <div>
-                                <span class="num-color sma-num" id="MAC">44:17:93:EE:F8:F8</span>
-                                <span id="MACn">MAC</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="for-move-b controlor">
-                    <div class="controlor-c">
-                        <div>
-                            <div>
-                                <label><button class="cc-btn" onmousedown="movtionButton(0.3,0.5);" ontouchstart="movtionButton(0.3,0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="23" height="23" viewBox="0 0 23 23"><g style="mix-blend-mode:passthrough"><path d="M0,2L0,18.1716C0,19.9534,2.15428,20.8457,3.41421,19.5858L19.5858,3.41421C20.8457,2.15428,19.9534,0,18.1716,0L2,0C0.895431,0,0,0.895431,0,2Z" fill="#D8D8D8" fill-opacity="0.20000000298023224"/></g></svg></button></label>
-                                <label><button class="cc-btn" onmousedown="movtionButton(0.5,0.5);" ontouchstart="movtionButton(0.5,0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="26.87807685863504" height="15.435028109846826" viewBox="0 0 26.87807685863504 15.435028109846826"><g style="mix-blend-mode:passthrough" transform="matrix(0.9999999403953552,0,0,0.9999999403953552,0,0)"><path d="M12.0248,0.585787L0.589796,12.0208C-0.670133,13.2807,0.222199,15.435,2.00401,15.435L24.8741,15.435C26.6559,15.435,27.5482,13.2807,26.2883,12.0208L14.8533,0.585787C14.0722,-0.195262,12.8059,-0.195262,12.0248,0.585787Z" fill="#D8D8D8" fill-opacity="0.800000011920929"/></g></svg></button></label>
-                                <label><button class="cc-btn" onmousedown="movtionButton(0.5,0.3);" ontouchstart="movtionButton(0.5,0.3);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="23" height="23" viewBox="0 0 23 23"><g style="mix-blend-mode:passthrough" transform="matrix(0,1,-1,0,23,-23)"><path d="M23,2L23,18.1716C23,19.9534,25.15428,20.8457,26.41421,19.5858L42.5858,3.41421C43.8457,2.15428,42.9534,0,41.1716,0L25,0C23.895431,0,23,0.895431,23,2Z" fill="#D8D8D8" fill-opacity="0.20000000298023224"/></g></svg></button></label>
-                            </div>
-                            <div>
-                                <label><button class="cc-btn" onmousedown="movtionButton(-0.5,0.5);" ontouchstart="movtionButton(-0.5,0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="15.435028109846769" height="26.87807685863504" viewBox="0 0 15.435028109846769 26.87807685863504"><g style="mix-blend-mode:passthrough" transform="matrix(0.9999999403953552,0,0,0.9999999403953552,0,0)"><path d="M0.585787,14.8533L12.0208,26.2883C13.2807,27.5482,15.435,26.6559,15.435,24.8741L15.435,2.00401C15.435,0.222199,13.2807,-0.670133,12.0208,0.589795L0.585787,12.0248C-0.195262,12.8059,-0.195262,14.0722,0.585787,14.8533Z" fill="#D8D8D8" fill-opacity="0.800000011920929"/></g></svg></button></label>
-                                <label><button class="cc-btn cc-middle" onmousedown="movtionButton(0,0);" ontouchstart="movtionButton(0,0);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);">STOP</button></label>
-                                <label><button class="cc-btn" onmousedown="movtionButton(0.5,-0.5);" ontouchstart="movtionButton(0.5,-0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="15.435030017195288" height="26.87807685863504" viewBox="0 0 15.435030017195288 26.87807685863504"><g style="mix-blend-mode:passthrough" transform="matrix(0.9999999403953552,0,0,0.9999999403953552,0,0)"><path d="M14.8492,12.0248L3.41422,0.589796C2.15429,-0.670133,-9.53674e-7,0.222199,9.53674e-7,2.00401L9.53674e-7,24.8741C-9.53674e-7,26.6559,2.15429,27.5482,3.41421,26.2883L14.8492,14.8533C15.6303,14.0722,15.6303,12.8059,14.8492,12.0248Z" fill="#D8D8D8" fill-opacity="0.800000011920929"/></g></svg></button></label>
-                            </div>
-                            <div>
-                                <label><button class="cc-btn" onmousedown="movtionButton(-0.3,-0.5);" ontouchstart="movtionButton(-0.3,-0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="23" height="23" viewBox="0 0 23 23"><g style="mix-blend-mode:passthrough" transform="matrix(0,-1,1,0,-23,23)"><path d="M0,25L0,41.1716C0,42.9534,2.15428,43.8457,3.41421,42.5858L19.5858,26.41421C20.8457,25.15428,19.9534,23,18.1716,23L2,23C0.895431,23,0,23.895431,0,25Z" fill="#D8D8D8" fill-opacity="0.20000000298023224"/></g></svg></button></label>
-                                <label><button class="cc-btn" onmousedown="movtionButton(-0.5,-0.5);" ontouchstart="movtionButton(-0.5,-0.5);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="26.87807685863504" height="15.435030017195231" viewBox="0 0 26.87807685863504 15.435030017195231"><g style="mix-blend-mode:passthrough" transform="matrix(0.9999999403953552,0,0,0.9999999403953552,0,0)"><path d="M14.8533,14.8492L26.2883,3.41422C27.5482,2.15429,26.6559,-9.53674e-7,24.8741,9.53674e-7L2.00401,9.53674e-7C0.222199,-9.53674e-7,-0.670133,2.15429,0.589795,3.41421L12.0248,14.8492C12.8059,15.6303,14.0722,15.6303,14.8533,14.8492Z" fill="#D8D8D8" fill-opacity="0.800000011920929"/></g></svg></button></label>
-                                <label><button class="cc-btn" onmousedown="movtionButton(-0.5,-0.3);" ontouchstart="movtionButton(-0.5,-0.3);" onmouseup="movtionButton(0,0);" ontouchend="movtionButton(0,0);"><svg fill="none" version="1.1" width="23" height="23" viewBox="0 0 23 23"><g style="mix-blend-mode:passthrough" transform="matrix(-1,0,0,-1,46,46)"><path d="M23,25L23,41.1716C23,42.9534,25.15428,43.8457,26.41421,42.5858L42.5858,26.41421C43.8457,25.15428,42.9534,23,41.1716,23L25,23C23.895431,23,23,23.895431,23,25Z" fill="#D8D8D8" fill-opacity="0.20000000298023224"/></g></svg></button></label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="control-speed">
-                        <div>
-                            <div id="device-gimbal-btn_A">
-                                <label><button name="speedbtn" class="small-btn" onmousedown="gimbalCtrl(1);" ontouchstart="gimbalCtrl(1);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">UP</button></label>
-                            </div>
-                        </div>
-                        <br>
-                        <div>
-                            <div id="device-gimbal-btn_B">
-                                <label><button name="speedbtn" class="small-btn" onmousedown="gimbalCtrl(3);" ontouchstart="gimbalCtrl(3);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">LEFT</button></label>
-                                <label><button name="speedbtn" class="small-btn" onmousedown="gimbalCtrl(5);" ontouchstart="gimbalCtrl(5);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">FOEWARD</button></label>
-                                <label><button name="speedbtn" class="small-btn" onmousedown="gimbalCtrl(4);" ontouchstart="gimbalCtrl(4);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">RIGHT</button></label>
-                            </div>
-                        </div>
-                        <br>
-                        <div>
-                            <div id="device-gimbal-btn_C">
-                                <label><button name="speedbtn" class="small-btn" onmousedown="gimbalCtrl(2);" ontouchstart="gimbalCtrl(2);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">DOWN</button></label>
-                            </div>
-                        </div>
-                        <br>
-                        <div>
-                            <div id="device-gimbal-btn_D">
-                                <label><button name="speedbtn" class="small-btn" onclick="gimbalSteady(1,read_Y);">STEADY START</button></label>
-                                <label><button name="speedbtn" class="small-btn" onclick="gimbalSteady(0,read_Y);">STEADY END</button></label>
-                            </div>
-                        </div>
-                        <br>
-                        <br>
-                        <div>
-                            <div id="device-speed-btn">
-                                <label><button name="speedbtn" class="small-btn" onclick="changeSpeed(0.3);">SLOW</button></label>
-                                <label><button name="speedbtn" class="small-btn" onclick="changeSpeed(0.6);">MIDDLE</button></label>
-                                <label><button name="speedbtn" class="small-btn" onclick="changeSpeed(1.0);">FAST</button></label>
-                            </div>
-                        </div>
-                        <br>
-                        <div>
-                            <div id="device-led-btn">
-                                <label><button name="speedbtn" class="small-btn" onclick="ledCtrl(1);">IO4</button></label>
-                                <label><button name="speedbtn" class="small-btn" onclick="ledCtrl(2);">IO5</button></label>
-                                <label><button name="speedbtn" class="small-btn" onclick="ledCtrl(0);">OFF</button></label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div id="device-speed-btn" class="seg">
+                <button type="button" data-spd="0.3" onclick="changeSpeed(0.3);">Slow</button>
+                <button type="button" data-spd="0.6" onclick="changeSpeed(0.6);">Middle</button>
+                <button type="button" class="on" data-spd="1" onclick="changeSpeed(1);">Fast</button>
             </div>
+            <p class="hint">Wheels use T:1. Release a direction to stop. E-stop also releases every servo.</p>
+            <div class="label">Pan-tilt</div>
+            <div class="joint-row">
+                <span class="name">Pan</span>
+                <input type="range" id="pan" min="-180" max="180" value="0" step="1" oninput="panTiltSlider(false);" onchange="panTiltSlider(true);">
+                <span class="val" id="panVal">0</span>
+            </div>
+            <div class="joint-row">
+                <span class="name">Tilt</span>
+                <input type="range" id="tilt" min="-30" max="90" value="0" step="1" oninput="panTiltSlider(false);" onchange="panTiltSlider(true);">
+                <span class="val" id="tiltVal">0</span>
+            </div>
+            <div class="pills" id="device-gimbal-btn_A">
+                <button type="button" class="pill" onmousedown="gimbalCtrl(1);" ontouchstart="gimbalCtrl(1);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">Up</button>
+                <button type="button" class="pill" onmousedown="gimbalCtrl(2);" ontouchstart="gimbalCtrl(2);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">Down</button>
+            </div>
+            <div class="pills" id="device-gimbal-btn_B" style="margin-top:8px;">
+                <button type="button" class="pill" onmousedown="gimbalCtrl(3);" ontouchstart="gimbalCtrl(3);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">Left</button>
+                <button type="button" class="pill" onmousedown="gimbalCtrl(5);" ontouchstart="gimbalCtrl(5);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">Center</button>
+                <button type="button" class="pill" onmousedown="gimbalCtrl(4);" ontouchstart="gimbalCtrl(4);" onmouseup="gimbalCtrl(0);" ontouchend="gimbalCtrl(0);">Right</button>
+            </div>
+            <div class="pills" id="device-gimbal-btn_D" style="margin-top:8px;">
+                <button type="button" class="pill" onclick="gimbalSteady(1, read_Y);">Steady</button>
+                <button type="button" class="pill" onclick="gimbalSteady(0, read_Y);">Steady off</button>
+            </div>
+            <div class="pills" id="device-led-btn" style="margin-top:8px;">
+                <button type="button" class="pill" onclick="ledCtrl(1);">IO4</button>
+                <button type="button" class="pill" onclick="ledCtrl(2);">IO5</button>
+                <button type="button" class="pill" onclick="ledCtrl(0);">Lights off</button>
+            </div>
+            <p class="hint">Pan −180° to 180°. Tilt −30° to 90°.</p>
+            <div class="label">SO-101</div>
+            <div class="joint-row">
+                <span class="name">Shoulder pan</span>
+                <input type="range" id="arm1" min="0" max="360" value="180" step="1" oninput="armSlider(1,false);" onchange="armSlider(1,true);">
+                <span class="val" id="arm1v">180</span>
+            </div>
+            <div class="joint-row">
+                <span class="name">Shoulder lift</span>
+                <input type="range" id="arm2" min="0" max="360" value="180" step="1" oninput="armSlider(2,false);" onchange="armSlider(2,true);">
+                <span class="val" id="arm2v">180</span>
+            </div>
+            <div class="joint-row">
+                <span class="name">Elbow</span>
+                <input type="range" id="arm3" min="0" max="360" value="180" step="1" oninput="armSlider(3,false);" onchange="armSlider(3,true);">
+                <span class="val" id="arm3v">180</span>
+            </div>
+            <div class="joint-row">
+                <span class="name">Wrist flex</span>
+                <input type="range" id="arm4" min="0" max="360" value="180" step="1" oninput="armSlider(4,false);" onchange="armSlider(4,true);">
+                <span class="val" id="arm4v">180</span>
+            </div>
+            <div class="joint-row">
+                <span class="name">Wrist roll</span>
+                <input type="range" id="arm5" min="0" max="360" value="180" step="1" oninput="armSlider(5,false);" onchange="armSlider(5,true);">
+                <span class="val" id="arm5v">180</span>
+            </div>
+            <div class="joint-row">
+                <span class="name">Gripper</span>
+                <input type="range" id="arm6" min="0" max="360" value="180" step="1" oninput="armSlider(6,false);" onchange="armSlider(6,true);">
+                <span class="val" id="arm6v">180</span>
+            </div>
+            <p class="hint">Servo degrees, 0 to 360. 180 is the middle of one turn.</p>
         </section>
-        <section>
-            <div class="fb-info">
-                <h2 class="h2-tt" id="deviceInfo">Feedback information</h2>
-                <span id="fbInfo" word-wrap="break-all">Json feedback information shows here.</span>
-            </div>
-            <div class="fb-input-info">
-                <div class="feedb-p">
-                    <input type="text" id="jsonData" placeholder="Input json cmd here.">
-                    <label><button class="small-btn btn-send" onclick="jsonSend();">SEND</button></label>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>EMERGENCY_STOP: <span id="cmd0" class="cmd-value">{"T":0}</span> </p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd0');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_RESET_EMERGENCY: <span id="cmd999" class="cmd-value">{"T":999}</span> </p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd999');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>SPEED_CTRL: <span id="cmd1" class="cmd-value">{"T":1,"L":0.5,"R":0.5}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd1');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>PID_SET: <span id="cmd2" class="cmd-value">{"T":2,"P":200,"I":2500,"D":0,"L":255}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd2');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_PWM_INPUT: <span id="cmd11" class="cmd-value">{"T":11,"L":164,"R":164}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd11');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_ROS_CTRL: <span id="cmd13" class="cmd-value">{"T":13,"X":0.1,"Z":0.3}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd13');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>OLED_SET: <span id="cmd3" class="cmd-value">{"T":3,"lineNum":0,"Text":"putYourTextHere"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd3');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>OLED_DEFAULT: <span id="cmd-3" class="cmd-value">{"T":-3}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd-3');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_MODULE_TYPE: <span id="cmd4" class="cmd-value">{"T":4,"cmd":1}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd4');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_EOAT_TYPE: <span id="cmd-124" class="cmd-value">{"T":124,"mode":0}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd-124');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_CONFIG_EOAT: <span id="cmd-125" class="cmd-value">{"T":125,"pos":3,"ea":0,"eb":20}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd-125');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_GET_IMU_DATA: <span id="cmd126" class="cmd-value">{"T":126}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd126');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_CALI_IMU_STEP: <span id="cmd127" class="cmd-value">{"T":127,"step":0}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd127');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GET_IMU_OFFSET: <span id="cmd128" class="cmd-value">{"T":128}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd128');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_SET_IMU_OFFSET: <span id="cmd129" class="cmd-value">{"T":129,"x":-12,"y":0,"z":0}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd129');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_BASE_FEEDBACK: <span id="cmd130" class="cmd-value">{"T":130}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd130');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_BASE_FEEDBACK_FLOW: <span id="cmd131" class="cmd-value">{"T":131,"cmd":0}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd131');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_LED_CTRL: <span id="cmd132" class="cmd-value">{"T":132,"IO4":255,"IO5":255}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd132');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GIMBAL_CTRL_SIMPLE: <span id="cmd133" class="cmd-value">{"T":133,"X":45,"Y":45,"SPD":0,"ACC":0}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd133');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GIMBAL_CTRL_MOVE: <span id="cmd134" class="cmd-value">{"T":134,"X":45,"Y":45,"SX":300,"SY":300}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd134');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GIMBAL_CTRL_STOP: <span id="cmd135" class="cmd-value">{"T":135}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd135');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GIMBAL_STEADY: <span id="cmd137" class="cmd-value">{"T":137,"s":1,"y":0}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd137');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_HEART_BEAT_SET: <span id="cmd136" class="cmd-value">{"T":136,"cmd":3000}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd136');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_SET_SPD_RATE: <span id="cmd138" class="cmd-value">{"T":138,"L":1,"R":1}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd138');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GET_SPD_RATE: <span id="cmd139" class="cmd-value">{"T":139}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd139');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_SAVE_SPD_RATE: <span id="cmd140" class="cmd-value">{"T":140}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd140');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_MISSION_CONTENT: <span id="cmd221" class="cmd-value">{"T":221,"name":"mission_a"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd221');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_APPEND_STEP_JSON: <span id="cmd222" class="cmd-value">{"T":222,"name":"mission_a","step":"{\"T\":137,\"s\":1,\"y\":0}"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd222');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_BROADCAST_FOLLOWER: <span id="cmd300" class="cmd-value">{"T":300,"mode":1}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd300');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_ESP_NOW_CONFIG: <span id="cmd301" class="cmd-value">{"T":301,"mode":3}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd301');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_GET_MAC_ADDRESS: <span id="cmd302" class="cmd-value">{"T":302}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd302');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_ESP_NOW_ADD_FOLLOWER: <span id="cmd303" class="cmd-value">{"T":303,"mac":"FF:FF:FF:FF:FF:FF"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd303');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_ESP_NOW_REMOVE_FOLLOWER: <span id="cmd304" class="cmd-value">{"T":304,"mac":"FF:FF:FF:FF:FF:FF"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd304');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_ESP_NOW_GROUP_CTRL: <span id="cmd305" class="cmd-value">{"T":305,"dev":0,"b":0,"s":0,"e":1.57,"h":1.57,"cmd":0,"megs":"hello!"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd305');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_ESP_NOW_SINGLE: <span id="cmd306" class="cmd-value">{"T":306,"mac":"FF:FF:FF:FF:FF:FF","dev":0,"b":0,"s":0,"e":1.57,"h":1.57,"cmd":0,"megs":"hello!"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd306');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_WIFI_ON_BOOT: <span id="cmd401" class="cmd-value">{"T":401,"cmd":3}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd401');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_SET_AP: <span id="cmd402" class="cmd-value">{"T":402,"ssid":"RoArm-M2","password":"12345678"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd402');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_SET_STA: <span id="cmd403" class="cmd-value">{"T":403,"ssid":"na","password":"ps"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd403');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_WIFI_APSTA: <span id="cmd404" class="cmd-value">{"T":404,"ap_ssid":"RoArm-M2","ap_password":"12345678","sta_ssid":"na","sta_password":"ps"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd404');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_WIFI_INFO: <span id="cmd405" class="cmd-value">{"T":405}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd405');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_WIFI_CONFIG_CREATE_BY_STATUS: <span id="cmd406" class="cmd-value">{"T":406}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd406');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_WIFI_CONFIG_CREATE_BY_INPUT: <span id="cmd406" class="cmd-value">{"T":407,"mode":3,"ap_ssid":"RoArm-M2","ap_password":"12345678","sta_ssid":"na","sta_password":"ps"}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd406');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_SET_SERVO_ID: <span id="cmd501" class="cmd-value">{"T":501,"raw":1,"new":11}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd501');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_SET_MIDDLE: <span id="cmd502" class="cmd-value">{"T":502,"id":11}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd502');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_SET_SERVO_PID: <span id="cmd503" class="cmd-value">{"T":503,"id":14,"p":16}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd503');">INPUT</button>
-                    </div>
-                </div>
-                <div class="info-box json-cmd-info">
-                    <div>
-                        <p>CMD_REBOOT: <span id="cmd600" class="cmd-value">{"T":600}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd600');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_FREE_FLASH_SPACE: <span id="cmd601" class="cmd-value">{"T":601}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd601');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_BOOT_MISSION_INFO: <span id="cmd602" class="cmd-value">{"T":602}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd602');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_RESET_BOOT_MISSION: <span id="cmd603" class="cmd-value">{"T":603}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd603');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_NVS_CLEAR: <span id="cmd604" class="cmd-value">{"T":604}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd604');">INPUT</button>
-                    </div>
-                    <div>
-                        <p>CMD_INFO_PRINT: <span id="cmd605" class="cmd-value">{"T":605,"cmd":1}</span></p>
-                        <button class="w-btn" onclick="cmdFill('jsonData', 'cmd605');">INPUT</button>
-                    </div>
-                </div>
-            </div>
+        <section class="panel">
+            <h2>Status</h2>
+            <div class="stat"><span id="Vn">Voltage</span><strong id="V" class="num-color">–</strong></div>
+            <div class="stat"><span id="RSSIn">RSSI</span><strong id="RSSI">–</strong></div>
+            <div class="stat"><span id="IPn">IP</span><strong id="IP">–</strong></div>
+            <div class="stat"><span id="MACn">MAC</span><strong id="MAC">–</strong></div>
+            <p class="hint">Voltage is the T:130 sample in volts. RSSI, IP, and MAC come from T:405.</p>
+            <div id="fbInfo">Json feedback shows here.</div>
         </section>
-    </main>
+        <section class="panel">
+            <h2>Commands</h2>
+            <select id="cmdPick" onchange="cmdPickFill(this);">
+                <option value="">Choose a command</option>
+                <optgroup label="Drive">
+                    <option value='{"T":0}'>Emergency stop</option>
+                    <option value='{"T":999}'>Reset emergency</option>
+                    <option value='{"T":1,"L":0.2,"R":0.2}'>Both wheels forward</option>
+                    <option value='{"T":1,"L":-0.2,"R":0.2}'>Spin in place</option>
+                    <option value='{"T":1,"L":0,"R":0}'>Stop wheels</option>
+                    <option value='{"T":11,"L":80,"R":80}'>Open-loop PWM</option>
+                    <option value='{"T":13,"X":0.1,"Z":0.3}'>ROS twist</option>
+                    <option value='{"T":138,"L":1,"R":1}'>Speed scale</option>
+                    <option value='{"T":139}'>Read speed scale</option>
+                    <option value='{"T":140}'>Save speed scale</option>
+                </optgroup>
+                <optgroup label="Link">
+                    <option value='{"T":130}'>One sample</option>
+                    <option value='{"T":131,"cmd":0}'>Feedback off</option>
+                    <option value='{"T":131,"cmd":1}'>Feedback on</option>
+                    <option value='{"T":136,"cmd":3000}'>Watchdog 3 s</option>
+                    <option value='{"T":142,"cmd":50}'>Feedback gap 50 ms</option>
+                    <option value='{"T":143,"cmd":0}'>Echo off</option>
+                    <option value='{"T":143,"cmd":1}'>Echo on</option>
+                </optgroup>
+                <optgroup label="Pan-tilt">
+                    <option value='{"T":133,"X":0,"Y":0,"SPD":0,"ACC":32}'>Center</option>
+                    <option value='{"T":134,"X":45,"Y":20,"SX":300,"SY":300}'>Aim</option>
+                    <option value='{"T":135}'>Stop move</option>
+                    <option value='{"T":137,"s":1,"y":0}'>Steady on</option>
+                    <option value='{"T":137,"s":0,"y":0}'>Steady off</option>
+                    <option value='{"T":4,"cmd":2}'>Select pan-tilt</option>
+                    <option value='{"T":4,"cmd":0}'>Select no module</option>
+                    <option value='{"T":900,"main":2,"module":2}'>Save rover and pan-tilt</option>
+                </optgroup>
+                <optgroup label="Servo">
+                    <option value='{"T":504}'>Scan bus</option>
+                    <option value='{"T":505}'>Read all servos</option>
+                    <option value='{"T":505,"id":6}'>Read gripper</option>
+                    <option value='{"T":506,"id":6,"pos":2200,"spd":400,"acc":20}'>Move gripper</option>
+                    <option value='{"T":506,"id":8,"deg":180}'>Camera pan to 180</option>
+                    <option value='{"T":507,"deg":[180,180,180,180,180,90],"spd":400,"acc":20}'>Arm pose</option>
+                    <option value='{"T":508,"cmd":1}'>Hold arm</option>
+                    <option value='{"T":508,"cmd":0}'>Release arm</option>
+                    <option value='{"T":508,"id":6,"cmd":1}'>Hold gripper</option>
+                    <option value='{"T":508,"id":254,"cmd":0}'>Release every servo</option>
+                    <option value='{"T":210,"cmd":0}'>Release bus torque</option>
+                    <option value='{"T":501,"raw":1,"new":7}'>Set tilt ID to 7</option>
+                    <option value='{"T":501,"raw":2,"new":8}'>Set pan ID to 8</option>
+                    <option value='{"T":502,"id":7}'>Store servo middle</option>
+                    <option value='{"T":503,"id":14,"p":16}'>Set servo PID</option>
+                </optgroup>
+                <optgroup label="Lights">
+                    <option value='{"T":132,"IO4":255,"IO5":255}'>Lights on</option>
+                    <option value='{"T":132,"IO4":0,"IO5":0}'>Lights off</option>
+                </optgroup>
+                <optgroup label="IMU">
+                    <option value='{"T":126}'>IMU data</option>
+                    <option value='{"T":127,"step":0}'>Calibrate IMU</option>
+                    <option value='{"T":128}'>Read IMU offset</option>
+                    <option value='{"T":129,"x":-12,"y":0,"z":0}'>Set IMU offset</option>
+                </optgroup>
+                <optgroup label="OLED">
+                    <option value='{"T":3,"lineNum":0,"Text":"putYourTextHere"}'>Set OLED line</option>
+                    <option value='{"T":-3}'>OLED default</option>
+                </optgroup>
+                <optgroup label="Module">
+                    <option value='{"T":4,"cmd":1}'>Module type</option>
+                    <option value='{"T":124,"mode":0}'>EOAT type</option>
+                    <option value='{"T":125,"pos":3,"ea":0,"eb":20}'>Configure EOAT</option>
+                </optgroup>
+                <optgroup label="Mission">
+                    <option value='{"T":221,"name":"mission_a"}'>Mission content</option>
+                    <option value='{"T":222,"name":"mission_a","step":"{\"T\":137,\"s\":1,\"y\":0}"}'>Append step</option>
+                </optgroup>
+                <optgroup label="ESP-NOW">
+                    <option value='{"T":300,"mode":1}'>Broadcast follower</option>
+                    <option value='{"T":300,"mode":0,"mac":"EF:EF:EF:EF:EF:EF"}'>Broadcast off</option>
+                    <option value='{"T":301,"mode":3}'>ESP-NOW config</option>
+                    <option value='{"T":302}'>Get MAC</option>
+                    <option value='{"T":303,"mac":"FF:FF:FF:FF:FF:FF"}'>Add follower</option>
+                    <option value='{"T":304,"mac":"FF:FF:FF:FF:FF:FF"}'>Remove follower</option>
+                    <option value='{"T":305,"dev":0,"b":0,"s":0,"e":1.57,"h":1.57,"cmd":0,"megs":"hello!"}'>Group control</option>
+                    <option value='{"T":306,"mac":"FF:FF:FF:FF:FF:FF","dev":0,"b":0,"s":0,"e":1.57,"h":1.57,"cmd":0,"megs":"hello!"}'>Single follower</option>
+                </optgroup>
+                <optgroup label="Wi-Fi">
+                    <option value='{"T":401,"cmd":3}'>Wi-Fi on boot</option>
+                    <option value='{"T":402,"ssid":"RoArm-M2","password":"12345678"}'>Set AP</option>
+                    <option value='{"T":403,"ssid":"na","password":"ps"}'>Set STA</option>
+                    <option value='{"T":404,"ap_ssid":"RoArm-M2","ap_password":"12345678","sta_ssid":"na","sta_password":"ps"}'>AP+STA</option>
+                    <option value='{"T":405}'>Wi-Fi info</option>
+                    <option value='{"T":406}'>Create config from status</option>
+                    <option value='{"T":407,"mode":3,"ap_ssid":"RoArm-M2","ap_password":"12345678","sta_ssid":"na","sta_password":"ps"}'>Create config from input</option>
+                </optgroup>
+                <optgroup label="System">
+                    <option value='{"T":600}'>Reboot</option>
+                    <option value='{"T":601}'>Free flash space</option>
+                    <option value='{"T":602}'>Boot mission info</option>
+                    <option value='{"T":603}'>Reset boot mission</option>
+                    <option value='{"T":604}'>Clear NVS</option>
+                    <option value='{"T":605,"cmd":1}'>Info print</option>
+                </optgroup>
+            </select>
+            <div class="send-row">
+                <input type="text" id="jsonData" placeholder="JSON command" spellcheck="false">
+                <button type="button" class="send" onclick="jsonSend();">Send</button>
+            </div>
+            <p class="hint">One JSON object. Enter sends it. The reply shows under Status.</p>
+        </section>
+    </div>
 <script>
     var cmdA;
     var cmdB;
@@ -750,6 +564,39 @@ const char index_html[] PROGMEM = R"rawliteral(
     }
     function changeSpeed(inputSpd) {
         speed_rate = inputSpd;
+        var buttons = document.querySelectorAll("#device-speed-btn button");
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].classList.toggle("on", Number(buttons[i].getAttribute("data-spd")) === inputSpd);
+        }
+    }
+    function paintRange(el) {
+        var min = Number(el.min);
+        var max = Number(el.max);
+        var val = Number(el.value);
+        var pct = ((val - min) / (max - min)) * 100;
+        var fromZero = min < 0 && max > 0;
+        var image;
+        if (!fromZero) {
+            image = "linear-gradient(to right, #007AFF " + pct + "%, #E5E5EA " + pct + "%)";
+        } else {
+            var z = ((0 - min) / (max - min)) * 100;
+            var a = Math.min(pct, z);
+            var b = Math.max(pct, z);
+            image = "linear-gradient(to right, #E5E5EA " + a + "%, #007AFF " + a + "%, #007AFF " + b + "%, #E5E5EA " + b + "%)";
+        }
+        el.style.backgroundImage = image;
+    }
+    function cmdPickFill(sel) {
+        if (!sel.value) return;
+        document.getElementById("jsonData").value = sel.value;
+    }
+    function emergencyStop() {
+        send_heartbeat = 0;
+        left_speed = 0;
+        right_speed = 0;
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "js?json=" + '{"T":0}', true);
+        xhr.send();
     }
     function heartBeat() {
         if (send_heartbeat == 1) {
@@ -877,6 +724,39 @@ const char index_html[] PROGMEM = R"rawliteral(
         }else if (steady_status == 1) {
             gimbalSteady(1,steady_bias);
         }
+    }
+
+    var jointHold = 0;
+    function sendJoint(obj, force) {
+        var now = Date.now();
+        if (!force && now - jointHold < 100) {
+            return;
+        }
+        jointHold = now;
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "js?json=" + JSON.stringify(obj), true);
+        xhr.send();
+    }
+    function panTiltSlider(force) {
+        var pan = document.getElementById("pan");
+        var tilt = document.getElementById("tilt");
+        paintRange(pan);
+        paintRange(tilt);
+        var x = Number(pan.value);
+        var y = Number(tilt.value);
+        document.getElementById("panVal").textContent = x;
+        document.getElementById("tiltVal").textContent = y;
+        if (steady_status == 1) {
+            gimbalSteady(0, 0);
+        }
+        sendJoint({"T":134,"X":x,"Y":y,"SX":400,"SY":400}, force);
+    }
+    function armSlider(id, force) {
+        var el = document.getElementById("arm"+id);
+        paintRange(el);
+        var deg = Number(el.value);
+        document.getElementById("arm"+id+"v").textContent = deg;
+        sendJoint({"T":506,"id":id,"deg":deg,"spd":400,"acc":20}, force);
     }
 
     function cmdProcess(){
@@ -1031,6 +911,9 @@ const char index_html[] PROGMEM = R"rawliteral(
         last_rightButton = rightButton;
         last_lrNewer = lrNewer;
     }
+
+    var ranges = document.querySelectorAll("input[type=range]");
+    for (var ri = 0; ri < ranges.length; ri++) paintRange(ranges[ri]);
 </script>
 </body>
 </html>
