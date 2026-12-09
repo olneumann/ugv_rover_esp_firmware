@@ -22,6 +22,13 @@ String customLine_1;
 String customLine_2;
 String customLine_3;
 
+// Pi address sent by the bridge. Empty keeps the ESP Wi-Fi page up.
+String hostIface;
+String hostIp;
+bool oledShowHost = false;
+unsigned long oledPageMs = 0;
+const unsigned long OLED_PAGE_MS = 5000;
+
 // #include <Adafruit_SSD1306.h>
 #define SCREEN_WIDTH   128  // OLED display width, in pixels
 #define SCREEN_HEIGHT  32   // OLED display height, in pixels
@@ -60,12 +67,64 @@ void oled_update() {
   display.clearDisplay();
   display.setCursor(0, 0);
 
-  display.println(screenLine_0);
-  display.println(screenLine_1);
-  display.println(screenLine_2);
-  display.println(screenLine_3);
+  if (screenDefaultMode && oledShowHost && hostIp.length() > 0) {
+    if (hostIface.length() > 0) {
+      display.println(String("RPi ") + hostIface);
+    } else {
+      display.println("RPi");
+    }
+    display.println(hostIp);
+    display.println(screenLine_2);
+    display.println(screenLine_3);
+  } else {
+    display.println(screenLine_0);
+    display.println(screenLine_1);
+    display.println(screenLine_2);
+    display.println(screenLine_3);
+  }
 
   display.display();
+}
+
+// Alternate the ESP Wi-Fi page and the Pi address page.
+void oledPagePoll() {
+  if (!screenDefaultMode || hostIp.length() == 0) {
+    return;
+  }
+  unsigned long now = millis();
+  if (now - oledPageMs < OLED_PAGE_MS) {
+    return;
+  }
+  oledShowHost = !oledShowHost;
+  oledPageMs = now;
+  oled_update();
+}
+
+// Store the Pi address. An empty ip clears it and stays on the ESP page.
+// A repeat of the same address does not restart the page timer.
+void setOledHost(const char* ipText, const char* ifaceText) {
+  String ip = ipText ? String(ipText) : String();
+  String iface = ifaceText ? String(ifaceText) : String();
+  ip.trim();
+  iface.trim();
+  if (ip.length() > 15) {
+    ip.remove(15);
+  }
+  if (iface.length() > 16) {
+    iface.remove(16);
+  }
+  bool changed = ip != hostIp || iface != hostIface;
+  hostIp = ip;
+  hostIface = iface;
+  if (hostIp.length() == 0) {
+    oledShowHost = false;
+  } else if (changed) {
+    oledShowHost = true;
+    oledPageMs = millis();
+  }
+  if (changed && screenDefaultMode) {
+    oled_update();
+  }
 }
 
 // dev info update on oled.

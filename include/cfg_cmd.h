@@ -101,6 +101,11 @@ StaticJsonDocument<1024> jsonInfoHttp;
 // {"T":-3}
 #define CMD_OLED_DEFAULT -3
 
+// Pi address for the OLED. The panel alternates with the ESP Wi-Fi lines.
+// {"T":32,"ip":"192.168.1.42","iface":"wlan0"}
+// {"T":32,"ip":""}
+#define CMD_OLED_HOST 32
+
 // MODULE TYPE
 // 0: nothing
 // 1: RoArm-M2-S

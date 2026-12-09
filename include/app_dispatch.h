@@ -40,6 +40,10 @@ void jsonCmdReceiveHandler() {
     case CMD_OLED_DEFAULT:
       setOledDefault();
       break;
+    case CMD_OLED_HOST:
+      setOledHost(jsonCmdReceive["ip"].as<const char*>(),
+                  jsonCmdReceive["iface"].as<const char*>());
+      break;
     case CMD_MODULE_TYPE:
       changeModuleType(jsonCmdReceive["cmd"]);
       break;

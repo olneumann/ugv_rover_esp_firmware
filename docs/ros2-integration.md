@@ -152,6 +152,8 @@ Send these once after the port is open, each as its own line. The firmware alrea
 
 `T:900` also appends that selection to the flash boot mission, so it survives reboot.
 
+`{"T":32,"ip":"192.168.1.42","iface":"wlan0"}` is separate from bring-up. The host sends it when it knows its own IPv4, and the OLED alternates that address with the ESP Wi-Fi lines. Send it again after the ESP reboots. `{"T":32,"ip":""}` clears it.
+
 Read on a timer or a thread. Dispatch on `T`. Replies to other commands (`T:504`, `T:505`, and the rest) arrive on this same stream, between the `T:1001` lines.
 
 ```python

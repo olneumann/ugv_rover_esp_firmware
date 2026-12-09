@@ -221,8 +221,9 @@ These apply when that arm is the mounted module (IDs 11..15). Angles in the radi
 | T | Command | Effect |
 |---|---|---|
 | 132 | `{"T":132,"IO4":255,"IO5":255}` | Headlights, PWM 0..255, on IO4 and IO5 |
-| 3 | `{"T":3,"lineNum":0,"Text":"UGV Rover"}` | One OLED line |
+| 3 | `{"T":3,"lineNum":0,"Text":"UGV Rover"}` | One OLED line. Leaves the default layout until `T:-3` |
 | -3 | `{"T":-3}` | OLED default layout |
+| 32 | `{"T":32,"ip":"192.168.1.42","iface":"wlan0"}` | Pi address. The default layout alternates every 5 s with the ESP Wi-Fi lines. `{"T":32,"ip":""}` clears it |
 
 ## Wi-Fi
 

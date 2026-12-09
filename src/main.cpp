@@ -46,6 +46,7 @@ void loop() {
     runNewJsonCmd = false;
   }
   drivePoll();
+  oledPagePoll();
   oledInfoUpdate();
   if (baseFeedbackFlow) {
     baseInfoFeedback();
