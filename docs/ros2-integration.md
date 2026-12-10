@@ -75,6 +75,8 @@ Wi-Fi HTTP (`/js?json=…`) and ESP-NOW call the same switch. A second sender on
 | `sensor_msgs/JointState` for the SO-101 | both | Down: `T:507` or `T:506`. Up: `T:505` |
 | Pan and tilt | both | Down: `T:133`. Up: `pan` and `tilt` in degrees, added to `T:1001` when `module` is 2 |
 
+The picture stays off this port. A frame does not fit in a 115200 baud JSON line, and `T:1001` has to keep its 50 ms pace. `ugv_rover_ros2_bridge` runs a second container on the Pi that opens the V4L2 camera and publishes `sensor_msgs/CompressedImage` on `/camera/image_raw/compressed`.
+
 Positive `X` is forward, in m/s. Positive `Z` is yaw rate, in rad/s, counterclockwise when viewed from above: the left wheel slows and the right wheel speeds up.
 
 ```

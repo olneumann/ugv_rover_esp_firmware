@@ -4,6 +4,8 @@ ESP32-WROOM-32 firmware for the Waveshare UGV driver board. The board closes the
 
 A host integrates by owning UART0 and exchanging one JSON object per line at 115200 8N1. On the robot that host is the `ugv_rover_ros2_bridge` node. The serial session is described in [docs/ros2-integration.md](docs/ros2-integration.md). The command tables are [docs/commands.md](docs/commands.md). Keyboard driving and the SO-101 teacher arm are `ugv_rover_teleop`.
 
+The camera picture is not a UART message. Pan and tilt are: `T:133` down, and `pan` and `tilt` on `T:1001` when `module` is 2. The JPEG is a second container in `ugv_rover_ros2_bridge`, reading the V4L2 device on the Pi and publishing `/camera/image_raw/compressed`.
+
 ## Build and flash
 
 Open this folder in PlatformIO (Core 6.2 or newer) and use the `esp32dev` environment. On this PC, `platformio.ini` sets `core_dir` to `D:/pio` so the Arduino-ESP32 4.0.0 core unpacks inside the 260-character path limit. That directory has to exist before the first build.
