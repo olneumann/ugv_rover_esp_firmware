@@ -1696,12 +1696,25 @@ float mapFloat(float value, float fromLow, float fromHigh, float toLow, float to
   return (value - fromLow) * (toHigh - toLow) / (fromHigh - fromLow) + toLow;
 }
 
+int gimbalTicks(float degrees, int direction) {
+  // map() takes integers, so a fraction of a degree becomes 0 and the servo
+  // is commanded to the centre step. mapFloat is the inverse of the feedback.
+  int ticks = 2047 + direction * (int)round(mapFloat(degrees, 0, 360, 0, 4095));
+  if (ticks < 0) {
+    return 0;
+  }
+  if (ticks > 4095) {
+    return 4095;
+  }
+  return ticks;
+}
+
 void gimbalCtrlSimple(float Xinput, float Yinput, float spdInput, float accInput) {
   Xinput = constrainFloat(Xinput, -180, 180);
   Yinput = constrainFloat(Yinput, -30, 90);
 
-  gimbalPos[0] = 2047 + (int)round(map(Xinput, 0, 360, 0, 4095));
-  gimbalPos[1] = 2047 - (int)round(map(Yinput, 0, 360, 0, 4095));
+  gimbalPos[0] = gimbalTicks(Xinput, 1);
+  gimbalPos[1] = gimbalTicks(Yinput, -1);
 
   gimbalSpd[0] = (int)round(map(spdInput, 0, 360, 0, 4095));
   gimbalSpd[1] = (int)round(map(spdInput, 0, 360, 0, 4095));
@@ -1719,8 +1732,8 @@ void gimbalCtrlMove(float Xinput, float Yinput, float spdInputX, float spdInputY
   spdInputX = constrain(spdInputX, 1, 2500);
   spdInputY = constrain(spdInputY, 1, 2500);
 
-  gimbalPos[0] = 2047 + (int)round(map(Xinput, 0, 360, 0, 4095));
-  gimbalPos[1] = 2047 - (int)round(map(Yinput, 0, 360, 0, 4095));
+  gimbalPos[0] = gimbalTicks(Xinput, 1);
+  gimbalPos[1] = gimbalTicks(Yinput, -1);
 
   gimbalSpd[0] = spdInputX;
   gimbalSpd[1] = spdInputY;

@@ -82,10 +82,14 @@ void jsonCmdReceiveHandler() {
       led_pwm_ctrl(jsonCmdReceive["IO4"], jsonCmdReceive["IO5"]);
       break;
     case CMD_GIMBAL_CTRL_SIMPLE:
+      // The pan-tilt poll rewrites pan to 0 while steady mode is on. A pose
+      // command has to clear that, or the head twitches and returns to centre.
+      steadyMode = false;
       gimbalCtrlSimple(jsonCmdReceive["X"], jsonCmdReceive["Y"], jsonCmdReceive["SPD"],
                        jsonCmdReceive["ACC"]);
       break;
     case CMD_GIMBAL_CTRL_MOVE:
+      steadyMode = false;
       gimbalCtrlMove(jsonCmdReceive["X"], jsonCmdReceive["Y"], jsonCmdReceive["SX"],
                      jsonCmdReceive["SY"]);
       break;
@@ -108,6 +112,7 @@ void jsonCmdReceiveHandler() {
       saveSpdRate();
       break;
     case CMD_GIMBAL_USER_CTRL:
+      steadyMode = false;
       gimbalUserCtrl(jsonCmdReceive["X"], jsonCmdReceive["Y"], jsonCmdReceive["SPD"]);
       break;
 

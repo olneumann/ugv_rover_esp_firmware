@@ -110,8 +110,8 @@ Camera tilt is servo ID 7. Camera pan is servo ID 8. Pan `X` is clamped to −18
 
 | T | Command | Effect |
 |---|---|---|
-| 133 | `{"T":133,"X":0,"Y":0,"SPD":0,"ACC":32}` | Move pan and tilt together. `SPD` and `ACC` are mapped from a 0..360 range onto servo units |
-| 134 | `{"T":134,"X":45,"Y":20,"SX":300,"SY":300}` | Move with separate pan and tilt speeds, each clamped to 1..2500 |
+| 133 | `{"T":133,"X":0,"Y":0,"SPD":0,"ACC":32}` | Move pan and tilt together, and turn steady mode off. `SPD` and `ACC` are mapped from a 0..360 range onto servo units |
+| 134 | `{"T":134,"X":45,"Y":20,"SX":300,"SY":300}` | Move with separate pan and tilt speeds, each clamped to 1..2500. Turns steady mode off |
 | 135 | `{"T":135}` | Torque off on IDs 7 and 8 for a few milliseconds, then torque back on. Stops a move |
 | 137 | `{"T":137,"s":1,"y":0}` | Steady mode. `s` 1 on, 0 off. `y` is the tilt bias, clamped to −45..90 |
 | 141 | `{"T":141,"X":0,"Y":0,"SPD":300}` | Nudge. −1 decrease, 1 increase, 0 stop, 2 and 2 centre |
